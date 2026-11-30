@@ -13,7 +13,7 @@ i18nReady: true
 一些亮点包括：
 
 - **[群岛](/zh-cn/concepts/islands/)**：一种基于组件的针对内容驱动的网站进行优化的 Web 架构。
-- **[UI 无关](/zh-cn/guides/framework-components/)**：支持 React、Preact、Svelte、Vue、Solid、HTMX、Web 组件等等。
+- **[UI 无关](/zh-cn/guides/framework-components/)**：支持 React、Preact、Svelte、Vue、Solid、htmx、Web 组件等等。
 - **[服务器优先](/zh-cn/guides/on-demand-rendering/)**：将沉重的渲染移出访问者的设备。
 - **[默认无 JS](/zh-cn/basics/astro-components/)**：让客户端更少的执行 JS ，以提升网站速度。
 - **[内容集合](/zh-cn/guides/content-collections/)**：为你的 Markdown 内容，提供组织、校验并保证 TypeScript 类型安全。
@@ -45,7 +45,7 @@ Astro 从它最初作为静态网站生成器的开始就专注于内容，使�
 
 这种方法与其他现代 JavaScript Web 框架形成鲜明对比，如 Next.js、SvelteKit、Nuxt、Remix 等。这些框架是为客户端渲染整个网站而制作的，提供服务器端渲染主要是为了解决性能问题。这种方法被称为**单页应用程序（SPA）**，对比 Astro 的**多页应用程序（MPA）**。
 
-SPA 模式有它的优势。然而，这些都是以牺牲额外的复杂性和性能权衡为代价的。这些取舍损害了页面性能 -- 比如[可交互时间（TTI）](https://web.dev/interactive/)等关键指标 -- 对于以内容为中心的网站没有多大意义，而这种网站的首次加载性能至关重要。
+SPA 模式有它的优势。然而，这些都是以牺牲额外的复杂性和性能权衡为代价的。这些取舍损害了页面性能 -- 比如[交互到下一次绘制（INP）](https://web.dev/articles/inp)等关键指标 -- 对于以内容为中心的网站没有多大意义，而这种网站的首次加载性能至关重要。
 
 Astro 的服务器优先方法使你可以在且仅在必要的时候选择加入客户端渲染。你可以选择添加在客户端运行的 UI 框架组件。你可以利用 Astro 的[视图过渡路由](/zh-cn/guides/view-transitions/)来更精细地控制选定页面的过渡和动画。Astro 的服务器优先渲染，无论是预渲染还是按需渲染，都提供了可以增强和扩展的高性能默认值。
 
@@ -64,7 +64,7 @@ Astro 的服务器优先方法使你可以在且仅在必要的时候选择加�
 
 Astro 的魔力在于它如何将上述两个价值 -- 以内容为中心和服务器优先的架构 -- 相结合，做出权衡并提供其他框架无法实现的功能。结果是每个网站都开箱即有令人惊叹的 Web 性能。我们的目标：**使用 Astro 几乎不可能做出缓慢的网站。**
 
-一个 Astro 网站可以比使用最受欢迎的 React Web 框架构建的同一网站[加载速度快 40%，JavaScript 减少 90%](https://twitter.com/t3dotgg/status/1437195415439360003)。但不要直接相信我们的话：看 Astro 的性能让 Ryan Carniato（Solid.js 和 Marko 的创始人）[说不出话来](https://youtu.be/2ZEMb_H-LYE?t=8163)。
+一个 Astro 网站可以比使用最受欢迎的 React Web 框架构建的同一网站[加载速度快 40%，JavaScript 减少 90%](https://twitter.com/t3dotgg/status/1437195415439360003)。但不要直接相信我们的话：看 Astro 的性能让 Ryan Carniato（Solid 和 Marko 的创始人）[说不出话来](https://youtu.be/2ZEMb_H-LYE?t=8163)。
 
 ### 易于使用
 
@@ -82,7 +82,7 @@ Astro 的设计比其他 UI 框架和语言更简单。其中一个重要原因�
 
 我们坚信，只有当人们喜欢使用 Astro 时，Astro 才是一个成功的项目。Astro 有支持你使用 Astro 构建网站所需的一切。
 
-Astro 在开发者工具方面有所投入，例如从你打开终端的那一刻起就有的很棒的 CLI 体验、一个提供语法高亮的官方 VS Code 扩展、TypeScript 和 Intellisense，以及提供 14 种语言由数百名社区贡献者积极维护的文档。
+Astro 在开发者工具方面有所投入，例如从你打开终端的那一刻起就有的很棒的 CLI 体验、一个提供语法高亮的官方 VS Code 扩展、TypeScript 和 IntelliSense，以及提供 14 种语言由数百名社区贡献者积极维护的文档。
 
 我们友善、尊重和包容的 Discord 社区已准备好提供支持、动力和鼓励。创建一个 `#support` 帖子来获取关于你的项目的帮助。访问我们专门的 `#showcase` 频道，分享你的 Astro 网站、博客文章、视频、甚至是半成品以获得安全的反馈和建设性的批评。参加定期的实时活动，如我们每周的社区会议、“Talking and Doc'ing”、以及 API/bug 修复。
 

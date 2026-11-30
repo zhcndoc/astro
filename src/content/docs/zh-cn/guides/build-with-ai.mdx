@@ -147,8 +147,8 @@ args = ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"]
 
 <Steps>
 
-1. 打开你的 Warp 设置，前往 AI > MCP Servers > Manage MCP Servers（AI > MCP 服务器 > 管理 MCP 服务器）。
-2. 点击 "Add"（添加）。
+1. 打开你的 Warp 设置，前往 **AI > MCP Servers > Manage MCP Servers**（AI > MCP 服务器 > 管理 MCP 服务器）。
+2. 点击 **Add**（添加）。
 3. 输入以下配置。你可以使用 `start_on_launch` 标志来配置 Astro 文档 MCP 服务器在启动时激活：
    ```json title="MCP Configuration" {3-9}
    {
@@ -163,7 +163,7 @@ args = ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"]
      }
    }
    ```
-4. 点击 "Save"（保存）。
+4. 点击 **Save**（保存）。
 
 </Steps>
 
@@ -176,13 +176,13 @@ args = ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"]
 <Steps>
 
 1. 导航至 [Claude.ai 连接器设置](https://claude.ai/settings/connectors)。
-2. 点击 "Add custom connector"（添加自定义连接器）。你可能需要向下滚动才能找到此选项。
+2. 点击 **Add custom connector**（添加自定义连接器）。你可能需要向下滚动才能找到此选项。
 3. 输入服务器 URL: `https://mcp.docs.astro.build/mcp`。
 4. 将名称设置为 "Astro Docs"。
 
 </Steps>
 
-[在 Claude.ai 中使用 MCP 服务器的更多信息](https://support.anthropic.com/en/articles/10168395-setting-up-integrations-on-claude-ai#h_cda40ecb32)
+[在 Claude.ai 中使用 MCP 服务器的更多信息](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
 #### Windsurf
 
@@ -195,7 +195,7 @@ Windsurf 不支持流式 HTTP，因此它需要本地代理配置：
 1. 在你的编辑器中打开 `~/.codeium/windsurf/mcp_config.json`。
 2. 添加以下配置到你的 Windsurf MCP 设置：
 
-   ```json title="MCP 配置" {3-6}
+   ```json title="~/.codeium/windsurf/mcp_config.json" {3-6}
    {
      "mcpServers": {
        "Astro docs": {
@@ -221,7 +221,7 @@ Gemini CLI 是一个命令行 AI 编码工具，可以在生成 Astro 代码时�
 {
   "mcpServers": {
     "Astro docs": {
-      "httpUrl": "https://mcp.docs.astro.build/mcp",
+      "httpUrl": "https://mcp.docs.astro.build/mcp"
     }
   }
 }
@@ -246,7 +246,7 @@ Gemini CLI 是一个命令行 AI 编码工具，可以在生成 Astro 代码时�
      }
    }
    ``` 
-3. 保存文件并在 `Manage MCPs`（管理 MCP）标签页中点击 "Refresh"（刷新）。
+3. 保存文件并在 **Manage MCPs**（管理 MCP）标签页中点击 **Refresh**（刷新）。
 
 </Steps>
 
@@ -259,7 +259,7 @@ Gemini CLI 是一个命令行 AI 编码工具，可以在生成 Astro 代码时�
 1. 在你的编辑器中打开 `~/.config/zed/settings.json`。
 2. 添加以下配置到你的 Zed MCP 设置：
 
-   ```json title="MCP 配置" {3-7}
+   ```json title="~/.config/zed/settings.json" {3-7}
    {
       "context_servers": {
         "Astro docs": {
@@ -288,7 +288,7 @@ Gemini CLI 是一个命令行 AI 编码工具，可以在生成 Astro 代码时�
 
 <LinkButton href="raycast://mcp/install?%7B%22name%22%3A%22Astro%20docs%22%2C%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%20%22mcp-remote%22%2C%20%22https%3A%2F%2Fmcp.docs.astro.build%2Fmcp%22%5D%7D">添加到 Raycast</LinkButton>
 
-[在 Raycast 中使用 MCP 服务器的更多信息](https://manual.raycast.com/model-context-protocol)
+[在 Raycast 中使用 MCP 服务器的更多信息](https://manual.raycast.com/ai/model-context-protocol)
 
 
 #### Opencode AI
@@ -297,7 +297,7 @@ Gemini CLI 是一个命令行 AI 编码工具，可以在生成 Astro 代码时�
 
 你可以在你的 Opencode 配置文件中配置 MCP 服务器，一般叫做 `opencode.json`，位于你的项目根目录或全局配置目录（例如 `~/.config/opencode/opencode.json`）。
 
-```json title="MCP 配置"
+```json title="opencode.json"
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {

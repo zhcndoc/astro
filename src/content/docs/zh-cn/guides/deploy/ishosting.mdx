@@ -1,0 +1,202 @@
+---
+title: 将你的 Astro 网站部署到 is*hosting
+description: 如何使用 is*hosting 将你的 Astro 网站部署到 Web
+sidebar:
+  label: is*hosting
+type: deploy
+logo: ishosting
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+[is\*hosting](https://ishosting.com/) 是一家托管服务提供商，在 40 多个地点提供 VPS 和专用服务器。你可以借此自行托管静态或服务器端渲染（SSR）的 Astro 网站。
+ 如果你的 Astro 网站使用 SSR，并且需要长时间运行的服务器、数据库连接、后台任务、cron 定时任务或 API 路由，可以使用 VPS。
+
+ ## 前提条件
+
+ 要将 Astro 网站部署到 is\*hosting VPS，你需要：
+
+ - 一个 Astro 项目
+ - 一台运行 Ubuntu 的 is\*hosting VPS，可通过 SSH 访问，并具有 `root` 或 `sudo` 权限
+ - 一个指向你的 VPS 的域名
+- 在 VPS 上安装符合 [Astro 最低要求](/en/install-and-setup/#prerequisites)的 Node.js 版本
+
+ ## 项目配置
+
+ 你的 Astro 项目可以作为静态网站或按需渲染的网站部署到 is\*hosting VPS。
+
+ ### 静态网站
+
+ Astro 项目默认为静态网站。将静态网站部署到 is\*hosting VPS 无需额外配置 Astro。
+
+ ### 按需渲染适配器
+
+要在 Astro 项目中启用按需渲染，请使用以下 `astro add` 命令添加 [Node.js 适配器](/en/guides/integrations-guide/node/)。该命令会安装适配器，并在 `astro.config.mjs` 文件中将其配置为 `standalone` 模式。
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## 如何部署
+
+你可以在 is\*hosting VPS 上构建网站，再通过 Web 服务器提供访问。
+
+以下步骤使用 [Nginx](https://nginx.org/) 作为 Web 服务器，并使用 [PM2](https://pm2.keymetrics.io/) 让按需渲染网站的 Node.js 服务器持续运行。
+
+### 配置 VPS
+
+<Steps>
+1. 通过 SSH 连接到你的 VPS，然后安装 Web 服务器和 Git：
+
+   ```shell
+   apt update
+   apt install nginx git
+   ```
+
+   本指南中的服务器命令假定你以 `root` 身份登录。如果你使用其他账户，请使用 `sudo` 运行管理命令。
+
+2. 将 Astro 项目克隆到你的 VPS，安装依赖并构建网站：
+
+   ```shell
+   cd /var/www
+   git clone YOUR_REPOSITORY_URL astro
+   cd astro
+   npm install
+   npm run build
+   ```
+</Steps>
+
+### 部署静态网站
+
+<Steps>
+1. 在 `/etc/nginx/sites-available/astro` 创建 Nginx 配置文件，以提供对生成的 `dist/` 目录的访问：
+
+   ```nginx title="/etc/nginx/sites-available/astro"
+   server {
+       listen 80;
+       server_name your.domain.com;
+
+       root /var/www/astro/dist;
+       index index.html;
+       error_page 404 /404.html;
+
+       location / {
+           try_files $uri $uri/ $uri.html =404;
+       }
+   }
+   ```
+
+2. 启用 Nginx 配置并重新加载 Nginx：
+
+   ```shell
+   ln -s /etc/nginx/sites-available/astro /etc/nginx/sites-enabled/
+   nginx -t
+   systemctl reload nginx
+   ```
+</Steps>
+
+### 部署按需渲染的网站
+
+<Steps>
+1. 安装 PM2 并用它启动 Node.js 服务器：
+
+   ```shell
+   npm install -g pm2
+   HOST=127.0.0.1 PORT=4321 pm2 start dist/server/entry.mjs --name astro-app
+   ```
+
+2. 配置 PM2，使 Node.js 服务器在系统重启后自动启动：
+
+   ```shell
+   pm2 startup && pm2 save
+   ```
+
+3. 在 `/etc/nginx/sites-available/astro` 创建 Nginx 配置文件，将请求转发到 Node.js 服务器：
+
+   ```nginx title="/etc/nginx/sites-available/astro"
+   server {
+       listen 80;
+       server_name your.domain.com;
+
+       location / {
+           proxy_pass http://127.0.0.1:4321;
+           proxy_http_version 1.1;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+
+4. 启用 Nginx 配置并重新加载 Nginx：
+
+   ```shell
+   ln -s /etc/nginx/sites-available/astro /etc/nginx/sites-enabled/
+   nginx -t
+   systemctl reload nginx
+   ```
+</Steps>
+
+ ### 配置 HTTPS
+
+ 域名指向 VPS 后，可以使用 Certbot 为静态或 SSR 部署配置 HTTPS。请确保端口 80 和 443 可以访问。
+
+<Steps>
+1. 安装 Certbot 及其 Nginx 插件：
+
+   ```shell
+   apt install -y certbot python3-certbot-nginx
+   ```
+
+2. 为你的域名申请证书：
+
+   ```shell
+   certbot --nginx -d your.domain.com
+   ```
+
+   将 `your.domain.com` 替换为你的域名并按提示操作。
+
+3. 测试证书自动续期：
+
+   ```shell
+   certbot renew --dry-run
+   ```
+</Steps>
+
+### 更新网站
+
+要部署网站变更，请拉取最新改动、安装依赖并重新构建网站：
+
+```shell
+cd /var/www/astro
+git pull
+npm install
+npm run build
+```
+
+如果你的网站使用按需渲染，请重启 PM2 进程以应用更改：
+
+```shell
+pm2 restart astro-app
+```
+## 官方资源
+
+- [is\*hosting 指南：在 VPS 上部署 Astro（静态和 SSR）](https://blog.ishosting.com/en/astro-on-vps)
+- [is\*hosting VPS 帮助中心](https://help.ishosting.com/en/virtual-private-servers)

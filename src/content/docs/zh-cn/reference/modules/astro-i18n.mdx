@@ -201,7 +201,7 @@ getLocaleByPath("french"); // 返回 "fr"，因为这是首个配置的代码
 
 <p>
 
-**类型：**`(context: APIContext, statusCode?: ValidRedirectStatus) => Promise<Response>`<br />
+**类型：**`(context: APIContext, statusCode?: ValidRedirectStatus) => Response`<br />
 <Since v="4.6.0" />
 </p>
 
@@ -255,7 +255,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
 <p>
 
-**类型：**`(context: APIContext, response?: Response) => Promise<Response> | undefined`<br />
+**类型：**`(context: APIContext, response?: Response) => Response | undefined`<br />
 <Since v="4.6.0" />
 </p>
 

@@ -1,0 +1,13 @@
+---
+title: 尚未加载由 astro() 编译的组件
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/runtime/src/internal/core/errors/errors-data.ts
+---
+
+> **RenderNotConfigured**：`renderToString()` 和 `renderToResponse()` 会渲染由 `astro()` Vite 插件编译的组件，当前尚未加载任何此类组件。
+
+## 哪里出了问题？
+
+`@astrojs/runtime` 的 `renderToString()` 和 `renderToResponse()` 用于渲染由 `@astrojs/vite-plugin-astro` 中的 `astro()` Vite 插件编译的组件。该插件会注册组件所需的渲染器、客户端指令和组件资源。此环境中尚未加载由 `astro()` 编译的组件，因此无法渲染。
+
+要渲染未经 `astro()` 编译的组件，请用 `@astrojs/runtime` 的 `createRenderer()` 创建一个渲染器，并使用该渲染器的 `renderToString()` 和 `renderToResponse()`。

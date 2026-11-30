@@ -39,18 +39,8 @@ const container = await experimental_AstroContainer.create();
 ```ts
 export type AstroContainerOptions = {
   streaming?: boolean;
-  renderers?: AddServerRenderer[];
+  renderers?: SSRLoadedRenderer[];
 };
-
-export type AddServerRenderer =
-	| {
-			renderer: NamedSSRLoadedRendererValue;
-			name: never;
-	  }
-	| {
-			renderer: SSRLoadedRendererValue;
-			name: string;
-	  };
 ```
 
 ### `streaming` 选项
@@ -67,7 +57,7 @@ export type AddServerRenderer =
 
 <p>
 
-**类型：** `AddServerRenderer[]`<br />
+**类型：** <code><a href="/zh-cn/reference/renderer-reference/#ssrloadedrenderer">SSRLoadedRenderer</a>[]</code><br />
 **默认值：** `[]`
 </p>
 

@@ -630,7 +630,7 @@ const { Content } = await render(post);
 
 安装了 [按需渲染](/zh-cn/guides/on-demand-rendering/) 适配器后，你可以在请求时生成动态页面路由。首先，检查请求（使用 `Astro.request` 或 `Astro.params`）以按需查找 slug，然后使用 Astro 的内容集合辅助函数之一来获取它：
 
-- [`getEntry()`](/zh-cn/reference/modules/astro-content/#getentry) 用于构建时集合页面，这些页面在首次请求时生成一次。
+- [`getEntry()`](/zh-cn/reference/modules/astro-content/#getentry) 用于构建时集合，其数据只获取一次，并在多次请求之间复用。
 - [`getLiveEntry()`](/zh-cn/reference/modules/astro-content/#getliveentry) 用于实时集合页面，其中数据在每次请求时被（重新）获取。
 
 ```astro title="src/pages/posts/[id].astro"

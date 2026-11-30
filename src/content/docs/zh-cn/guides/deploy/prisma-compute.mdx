@@ -1,0 +1,183 @@
+---
+title: 将你的 Astro 网站部署到 Prisma Compute
+description: 如何使用 Prisma Compute 将你的 Astro 网站部署到 Web。
+sidebar:
+  label: Prisma Compute
+type: deploy
+logo: prisma
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+[Prisma Compute](https://www.prisma.io/compute) 是一个 TypeScript 应用托管平台。它将你的 Astro 网站作为服务器运行，并使用 Node.js 适配器提供预渲染页面和按需渲染路由。
+
+本指南介绍如何在终端中使用 Prisma CLI 部署到 Prisma Compute。
+
+## 前提条件
+
+要将你的 Astro 网站部署到 Prisma Compute，你需要：
+
+- 一个 Astro 项目
+- 一个 [Prisma Data Platform 账户](https://console.prisma.io)
+- 使用 npm 或 pnpm 作为包管理器
+
+## 项目配置
+
+### 适配器
+
+Prisma Compute 通过运行服务器进程提供服务。即使所有页面都经过预渲染，也要使用下列 `astro add` 命令添加 [Node.js 适配器](/en/guides/integrations-guide/node/)。该命令会安装适配器，并在你的 `astro.config.mjs` 文件中将其配置为 `standalone` 模式。
+
+<Tabs syncKey="package-managers">
+  <TabItem label="npm">
+  ```shell
+  npx astro add node
+  ```
+  </TabItem>
+  <TabItem label="pnpm">
+  ```shell
+  pnpm astro add node
+  ```
+  </TabItem>
+</Tabs>
+
+页面默认仍会预渲染，适配器创建的服务器会将它们作为静态文件提供。要按需渲染某个页面或端点，请[禁用该页面或端点的预渲染](/en/guides/on-demand-rendering/#enabling-on-demand-rendering)。
+
+### Prisma Composer
+
+Prisma Compute 的部署配置写在 TypeScript 文件中，由 [Prisma Composer](https://www.prisma.io/docs/composer) 读取。
+
+<Steps>
+1. 安装 Prisma Composer 的包和 Prisma CLI：
+
+    <Tabs syncKey="package-managers">
+      <TabItem label="npm">
+      ```shell
+      npm install @prisma/composer @prisma/composer-prisma-cloud
+      npm install -D prisma
+      ```
+      </TabItem>
+      <TabItem label="pnpm">
+      ```shell
+      pnpm add @prisma/composer @prisma/composer-prisma-cloud
+      pnpm add -D prisma
+      ```
+      </TabItem>
+    </Tabs>
+
+2. 在项目根目录中创建 `service.ts` 文件，指向 Astro 构建的服务器入口文件。设置 `dependencies: 'external'`，使部署包含该文件导入的包：
+
+    ```ts title="service.ts"
+    import node from '@prisma/composer/node';
+    import { compute } from '@prisma/composer-prisma-cloud';
+
+    export default compute({
+      name: 'web',
+      deps: {},
+      build: node({
+        module: import.meta.url,
+        dir: './dist',
+        entry: 'server/entry.mjs',
+        dependencies: 'external',
+      }),
+    });
+    ```
+
+3. 在项目根目录中创建 `module.ts` 文件，将你的服务添加到 Prisma Compute 项目。将项目名称（例如 `my-astro-site`）作为 `module()` 的第一个参数：
+
+    ```ts title="module.ts"
+    import { module } from '@prisma/composer';
+    import web from './service.ts';
+
+    export default module('my-astro-site', ({ provision }) => {
+      provision(web);
+    });
+    ```
+
+4. 在项目根目录中创建 `prisma.config.ts` 文件。`region` 选项决定首次部署时在哪个区域创建项目。可用值请参阅 [Prisma Compute 支持的区域](https://www.prisma.io/docs/compute/limitations#runtime)。
+
+    ```ts title="prisma.config.ts"
+    import { defineConfig as composer } from '@prisma/composer/config';
+    import { nodeBuild } from '@prisma/composer/node/control';
+    import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
+    import { definePrismaConfig } from 'prisma/config';
+
+    export default definePrismaConfig({
+      composer: composer({
+        entry: './module.ts',
+        extensions: [prismaCloud({ region: 'us-east-1' }), nodeBuild()],
+        state: prismaState(),
+      }),
+    });
+    ```
+
+5. 将 Prisma Composer 创建的本地状态目录添加到 `.gitignore` 文件：
+
+    ```txt title=".gitignore"
+    /.alchemy
+    /.prisma-composer
+    ```
+</Steps>
+
+## 如何部署
+
+<Steps>
+1. 登录你的 Prisma Data Platform 账户。此命令会打开浏览器。
+
+    <Tabs syncKey="package-managers">
+      <TabItem label="npm">
+      ```shell
+      npx prisma auth login
+      ```
+      </TabItem>
+      <TabItem label="pnpm">
+      ```shell
+      pnpm prisma auth login
+      ```
+      </TabItem>
+    </Tabs>
+
+2. 构建你的网站：
+
+    <Tabs syncKey="package-managers">
+      <TabItem label="npm">
+      ```shell
+      npm run build
+      ```
+      </TabItem>
+      <TabItem label="pnpm">
+      ```shell
+      pnpm run build
+      ```
+      </TabItem>
+    </Tabs>
+
+3. 部署你的网站：
+
+    <Tabs syncKey="package-managers">
+      <TabItem label="npm">
+      ```shell
+      npx prisma deploy
+      ```
+      </TabItem>
+      <TabItem label="pnpm">
+      ```shell
+      pnpm prisma deploy
+      ```
+      </TabItem>
+    </Tabs>
+
+    首次部署会创建项目。命令执行完毕后会输出你的网站 URL：
+
+    ```txt
+    my-astro-site
+    └─ web   compute-service cps_abc123
+             https://abc123.ewr.prisma.build
+    ```
+
+4. 要发布更新，请构建你的网站并再次运行 `deploy` 命令。
+</Steps>
+
+## 官方资源
+
+- [Prisma 指南：将 Astro 网站部署到 Prisma Compute](https://www.prisma.io/docs/guides/frameworks/astro)

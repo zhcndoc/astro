@@ -25,7 +25,7 @@ Astro 推荐了一个不同的客户端共享存储的解决方案： [**Nano St
 - **它是框架无关的。** 这意味着在框架之间共享状态将是无缝的！Astro 是建立在灵活性之上的，所以我们喜欢那些无论你的偏好如何都能提供类似开发者体验的解决方案。
 
 尽管如此，你仍然可以探索一些替代方案。这些方法包括：
-- [Svelte 的内置 stores](https://svelte.dev/tutorial/writable-stores)
+- [Svelte 的内置 stores](https://svelte.dev/docs/svelte/stores)
 - [Solid signals](https://docs.solidjs.com/reference/basic-reactivity/create-signal) 组件之外的上下文
 - [Vue 的响应式 API](https://cn.vuejs.org/guide/scaling-up/state-management.html#simple-state-management-with-reactivity-api)
 - 在组件之间 [发送自定义浏览器事件](https://developer.mozilla.org/en-US/docs/Web/Events/Creating_and_triggering_events) 
@@ -47,9 +47,9 @@ Nano Stores 可以在 `<script>` 标签中使用，以[在 `.astro` 组件之间
 <details>
 <summary>**🙋  Svelte stores 和 Nano Stores 相比如何？**</summary>
 
-**Nano Stores 和 [Svelte stores](https://svelte.dev/tutorial/writable-stores) 十分相似！** 事实上， [Nano Stores 允许你使用与 Svelte Store 相同的 `$` 方式](https://github.com/nanostores/nanostores#svelte) 来订阅。
+**Nano Stores 和 [Svelte stores](https://svelte.dev/docs/svelte/stores) 十分相似！** 事实上， [Nano Stores 允许你使用与 Svelte Store 相同的 `$` 方式](https://github.com/nanostores/nanostores#svelte) 来订阅。
 
-如果你想避免使用第三方库， [Svelte stores](https://svelte.dev/tutorial/writable-stores) 本身就是一个很棒的跨组件通信库。不过，你可能喜欢使用 Nano Stores 如果：
+如果你想避免使用第三方库， [Svelte stores](https://svelte.dev/docs/svelte/stores) 本身就是一个很棒的跨组件通信库。不过，你可能喜欢使用 Nano Stores 如果：
 a）你喜欢他们的插件 ["objects"](https://github.com/nanostores/nanostores#maps) 和 [async state](https://github.com/nanostores/nanostores#lazy-stores)。
 b）你想要在 Svelte 和其他 UI 框架如 Preact 或者 Vue 之间进行通信。
 </details>

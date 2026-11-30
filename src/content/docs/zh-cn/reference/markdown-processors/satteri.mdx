@@ -170,14 +170,16 @@ export default {
 
 以下示例会禁用智能标点：
 
-```js title="astro.config.mjs" {7}
+```js title="astro.config.mjs" {8}
 import { defineConfig } from "astro/config";
 import { satteri } from "@astrojs/markdown-satteri";
 
 export default defineConfig({
   markdown: {
     processor: satteri({
-      smartPunctuation: false,
+      features: {
+        smartPunctuation: false,
+      },
     }),
   },
 });

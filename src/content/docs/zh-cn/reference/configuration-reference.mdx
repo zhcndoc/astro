@@ -417,7 +417,9 @@ export default defineConfig({
 
 这样可以防止主机 header 注入攻击，恶意行为者可能通过发送精心构造的 `X-Forwarded-Host` header 来操纵 `Astro.url` 的值。
 
-每个模式可以指定 `protocol`、`hostname` 和 `port`。如果提供了这三项中的任意项，都会进行验证。模式支持通配符以实现灵活的主机名匹配：
+每个模式可以指定 `protocol`、`hostname` 和 `port`。如果同时指定这三项，Astro 会一起验证。省略 `protocol` 的模式允许 `http` 和 `https`。
+省略 `port` 的模式允许主机使用任意端口，但 Astro 仅在 `X-Forwarded-Port` 与某个模式的 `port` 匹配时才信任该请求标头。
+模式支持通配符以实现灵活的主机名匹配：
 
 ```js
 {
@@ -439,6 +441,35 @@ export default defineConfig({
 ```
 
 如果未配置，`X-Forwarded-Host` header 不会被信任并将被忽略。
+
+#### security.csp.scriptDirective.strictDynamic
+
+<p>
+
+**类型：** `boolean`<br />
+**默认值：** `false`<br />
+<Since v="6.0.0" />
+</p>
+
+启用 [`strict-dynamic` 关键字](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#the_strict-dynamic_keyword)以支持动态注入脚本。
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      scriptDirective: {
+        strictDynamic: true
+      }
+    }
+  }
+});
+```
+
+此设置适用于 `script-src`。当你同时将脚本资源或哈希的作用域设为 `script-src-elem`（使用 `kind: "element"`）时，`script-src-elem` 会继承 `strict-dynamic`，动态注入的 `<script>` 元素因而可以继续工作。
+
+浏览器在 `'strict-dynamic'` 下会忽略 `'self'`，因此 Astro 会将它打包的每个脚本的哈希添加到 `script-src`，并在 `<head>` 中渲染一个 `<script type="importmap">`，列出每个脚本的 [`integrity`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap#integrity_metadata_map)。这样，打包后的脚本、脚本导入的模块及水合的群岛都能加载。该功能要求浏览器支持导入映射的完整性元数据（Chrome 127、Firefox 138、Safari 18）。
 
 ### vite
 
@@ -516,7 +547,7 @@ export default defineConfig({
 <p>
 
 **类型：**`string`<br />
-**默认值：**`'./client'`
+**默认值：**`'./client/'`
 </p>
 
 当构建一个有服务端渲染页面的网站时，控制你的客户端 CSS 和 JavaScript 的输出文件夹。
@@ -538,7 +569,7 @@ export default defineConfig({
 <p>
 
 **类型：**`string`<br />
-**默认值：**`'./server'`
+**默认值：**`'./server/'`
 </p>
 
 当构建为 SSR 时控制服务器 JavaScript 的输出目录。

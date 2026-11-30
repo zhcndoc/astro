@@ -1,0 +1,390 @@
+---
+title: 实验性 Astro Vite 插件
+sidebar:
+  label: Vite 插件
+description: 使用 Astro Vite 插件在 Vite 项目的任意服务器上渲染 Astro 组件，包括群岛。
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+`@astrojs/vite-plugin-astro` 让你可以在任意 Vite 项目中直接使用 [Astro 组件](/en/basics/astro-components/)。你的服务器决定渲染什么：[Hono](https://hono.dev/) 路由、Express 处理函数或 Worker 的 `fetch()` 都可以渲染组件并返回 HTML。
+
+组件的行为与在 Astro 中一致：它们支持作用域样式、`<script>` 标签，以及在浏览器中水合的 React、Preact、Solid、Svelte 或 Vue 组件[群岛](/en/concepts/islands/)。
+
+:::caution[实验性功能]
+`@astrojs/vite-plugin-astro` 和 `@astrojs/runtime` 仍处于实验阶段。在达到 1.0 之前，它们的 API 可能在任何次要版本中发生变化。
+:::
+
+## 安装
+
+安装插件和运行时：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @astrojs/vite-plugin-astro @astrojs/runtime
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @astrojs/vite-plugin-astro @astrojs/runtime
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @astrojs/vite-plugin-astro @astrojs/runtime
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+然后将插件添加到 Vite 配置中：
+
+```js title="vite.config.js"
+import astro from '@astrojs/vite-plugin-astro';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [astro()],
+});
+```
+
+现在可以在服务器代码中导入 `.astro` 文件。
+
+## 渲染组件
+
+在服务器代码中导入组件，然后使用 `@astrojs/runtime` 的 `renderToResponse()` 或 `renderToString()` 进行渲染。
+
+以下示例使用 Hono 路由渲染 `Page.astro` 组件，其 `name` 属性来自 URL：
+
+```ts title="src/app.ts"
+import { renderToResponse } from '@astrojs/runtime';
+import { Hono } from 'hono';
+import Page from './components/Page.astro';
+
+const app = new Hono();
+
+app.get('/hello/:name', (c) =>
+  renderToResponse(Page, { props: { name: c.req.param('name') } }),
+);
+
+export default app;
+```
+
+`Page.astro` 接收 `name` 属性，可以像在任意 Astro 项目中一样使用[组件属性](/en/basics/astro-components/#component-props)：
+
+```astro title="src/components/Page.astro"
+---
+const { name } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hello, {name}</title>
+  </head>
+  <body>
+    <h1>Hello, {name}!</h1>
+  </body>
+</html>
+
+<style>
+  h1 { color: rebeccapurple; }
+</style>
+```
+
+默认情况下，渲染结果是完整的 HTML 文档：会添加 `<!DOCTYPE html>`，并将组件及其子组件的样式表加入 `<head>`。要渲染页面的一部分，例如为 [htmx](https://htmx.org/) 提供的片段，或嵌入由服务器以其他方式渲染的页面中的组件，请传入 `partial: true`。
+
+以下示例将 `Card.astro` 组件渲染为 HTML 片段：
+
+```ts title="src/app.ts"
+import { renderToString } from '@astrojs/runtime';
+import Card from './components/Card.astro';
+
+const html = await renderToString(Card, { props: { title: 'Hello' }, partial: true });
+```
+
+渲染仅在服务器上进行：请从 Vite 加载的服务器代码中调用这些函数。
+
+## 添加群岛
+
+要渲染 UI 框架组件，请将框架的渲染器传给 `astro()`，并添加该框架的 Vite 插件。
+
+以下示例安装 React 渲染器、React Vite 插件和 React：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @astrojs/react-renderer @vitejs/plugin-react react react-dom
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @astrojs/react-renderer @vitejs/plugin-react react react-dom
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @astrojs/react-renderer @vitejs/plugin-react react react-dom
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+然后，将渲染器和 Vite 插件添加到你的 Vite 配置文件中：
+
+```js title="vite.config.js" ins={1,3,7}
+import react from '@astrojs/react-renderer';
+import astro from '@astrojs/vite-plugin-astro';
+import viteReact from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [astro({ renderers: [react()] }), viteReact()],
+});
+```
+
+渲染器告诉 Astro 如何渲染和水合该框架的组件。框架的 Vite 插件负责编译其文件，行为与在其他 Vite 项目中相同。
+
+现在可以为框架组件使用任意[客户端指令](/en/reference/directives-reference/#client-directives)。以下示例在 Astro 组件中加入 React `Counter`，并在页面加载时立即水合它：
+
+```astro title="src/components/Page.astro" ins={2,7}
+---
+import Counter from './Counter.tsx';
+const { name } = Astro.props;
+---
+<body>
+  <h1>Hello, {name}!</h1>
+  <Counter client:load />
+</body>
+```
+
+渲染后的 HTML 已包含群岛水合所需的全部资源，无需手动添加脚本。
+
+下表列出了各框架对应的渲染器和 Vite 插件：
+
+| 框架 | 渲染器 | Vite 插件 |
+| --- | --- | --- |
+| React | `@astrojs/react-renderer` 的 `react()` | `@vitejs/plugin-react` |
+| Preact | `@astrojs/preact-renderer` 的 `preact()` | `@preact/preset-vite` |
+| Solid | `@astrojs/solid-js-renderer` 的 `solid()` | `vite-plugin-solid`，设置 `ssr: true` |
+| Svelte | `@astrojs/svelte-renderer` 的 `svelte()` | `@sveltejs/vite-plugin-svelte` |
+| Vue | `@astrojs/vue-renderer` 的 `vue()` | `@vitejs/plugin-vue` |
+
+插件的顺序不影响结果。
+
+要同时使用多个 JSX 框架，请通过 `include` 选项指定每个框架负责哪些文件。将该选项传给各框架的 Vite 插件，以及 `react()` 和 `preact()` 渲染器。`solid()` 无需传入选项。以下示例使用不同目录中的 React 和 Solid 组件：
+
+```js title="vite.config.js"
+import react from '@astrojs/react-renderer';
+import solid from '@astrojs/solid-js-renderer';
+import astro from '@astrojs/vite-plugin-astro';
+import viteReact from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import viteSolid from 'vite-plugin-solid';
+
+export default defineConfig({
+  plugins: [
+    astro({ renderers: [react({ include: ['**/react/*'] }), solid()] }),
+    viteReact({ include: ['**/react/*'] }),
+    viteSolid({ include: ['**/solid/*'], ssr: true }),
+  ],
+});
+```
+
+<ReadMore>了解如何在 Astro 组件中使用[框架组件](/en/guides/framework-components/)。在 Vite 项目中，跳过安装集成的步骤。</ReadMore>
+
+## 开发
+
+像在其他 Vite 项目中一样，用 `vite dev` 运行服务器，例如搭配 [`@hono/vite-dev-server`](https://github.com/honojs/vite-plugins/tree/main/packages/dev-server) 或你所用平台的 Vite 插件。组件在被请求时编译，开发服务器提供群岛的客户端代码。
+
+编辑组件会更新浏览器中的页面：样式改动会直接生效，其他改动会重新加载页面。
+
+## 构建
+
+要构建项目，请通过 `ssr` 环境的构建输入告知 Vite 服务器代码的入口。你也可以为每种构建指定输出目录。
+
+以下示例将 `src/app.ts` 设为服务器构建的入口，并将服务器和客户端的构建产物写入不同目录：
+
+```js title="vite.config.js" ins={6-14}
+import astro from '@astrojs/vite-plugin-astro';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [astro()],
+  environments: {
+    ssr: {
+      build: {
+        outDir: 'dist/server',
+        rolldownOptions: { input: { app: 'src/app.ts' } },
+      },
+    },
+    client: { build: { outDir: 'dist/client' } },
+  },
+});
+```
+
+运行 `vite build` 会将服务器代码写入 `dist/server/`，将组件在浏览器中运行的代码写入 `dist/client/`。客户端构建产物包含样式表、群岛、框架客户端代码和组件的 `<script>` 标签。渲染后的 HTML 会引用这些文件。
+
+像在其他带服务器的 Vite 项目中一样，将 `dist/client/` 作为静态文件提供。如果托管平台会将 Vite 项目的客户端产物部署为静态资源，它会为你完成这一步。
+
+## `Astro` 全局对象
+
+通过 `renderToResponse()` 或 `renderToString()` 渲染的组件中，[`Astro` 全局对象](/en/reference/api-reference/)提供了仅依赖该组件及其渲染调用的属性：
+
+| 属性 | 值 |
+| --- | --- |
+| `Astro.props` | 传给渲染函数或由父组件传入的 `props`。 |
+| `Astro.slots` | 组件的[插槽](/en/basics/astro-components/#slots)。 |
+| `Astro.self` | 组件自身，用于[递归组件](/en/reference/astro-syntax/#astroself)。 |
+| `Astro.request` | 传给渲染函数的 `request`。默认为对 `http://localhost/` 的 `GET` 请求。 |
+| `Astro.url` | `Astro.request` 的 URL。 |
+| `Astro.site` | `astro()` 的 `site` 选项，以 `URL` 对象表示。 |
+| `Astro.generator` | Astro 版本。 |
+
+要让组件访问请求数据，请传入请求，或将数据作为组件属性传入：
+
+```ts
+app.get('/profile', async (c) => {
+  const user = await getUser(c);
+  return renderToResponse(Profile, { request: c.req.raw, props: { user } });
+});
+```
+
+## 限制
+
+使用 `@astrojs/vite-plugin-astro` 渲染的组件不支持以下 Astro 功能：
+
+- 页面与路由：`src/pages/`、`getStaticPaths()` 和预渲染。由你的服务器决定为每个请求渲染哪个组件。
+- 请求级别的 API：`Astro.cookies`、`Astro.params`、`Astro.redirect()`、`Astro.locals`、[操作](/en/guides/actions/)、[会话](/en/guides/sessions/)和[国际化](/en/guides/internationalization/)辅助函数。
+- [服务器群岛](/en/guides/server-islands/)（`server:defer`）。
+- [视图过渡](/en/guides/view-transitions/)（`<ClientRouter />`）。
+- Astro 的内置模块，例如 `astro:assets`、`astro:content` 和 `astro:env`。
+- [内容安全策略](/en/reference/configuration-reference/#securitycsp)、内联脚本和样式表以及 `build.assetsPrefix`。
+- 集成。此处使用 Vite 插件。
+
+在生产环境中，样式表始终以链接方式引用，作用域样式使用 `attribute` [策略](/en/reference/configuration-reference/#scopedstylestrategy)。
+
+## TypeScript
+
+要从 TypeScript 导入 `.astro` 文件，请声明其类型：
+
+```ts title="src/env.d.ts"
+declare module '*.astro' {
+  import type { AstroComponentFactory } from '@astrojs/runtime/types';
+  const Component: AstroComponentFactory;
+  export default Component;
+}
+```
+
+## 参考
+
+### `astro()` 选项
+
+`astro()` 插件接受一个可选的配置对象，且其中的各项属性也都是可选的。
+
+```js
+astro({
+  site: 'https://example.com',
+  renderers: [react()],
+});
+```
+
+#### `site`
+
+**类型：** `string`
+
+站点部署的 URL，可通过 `Astro.site` 访问。
+
+#### `renderers`
+
+**类型：** `AstroRenderer[]`<br />
+**默认值：** `[]`
+
+组件所用 UI 框架的渲染器。当有多个渲染器都能处理同一个组件时，会按此处的顺序尝试。
+
+#### `clientDirectives`
+
+**类型：** `{ name: string; entrypoint: string | URL }[]`<br />
+**默认值：** `[]`
+
+[自定义客户端指令](/en/reference/directives-reference/#custom-client-directives)，其结构与集成 API 的 `addClientDirective()` 相同。
+
+#### `compressHTML`
+
+**类型：** `boolean | 'jsx'`<br />
+**默认值：** `'jsx'`
+
+组件模板中空白字符的压缩方式。参阅 [`compressHTML`](/en/reference/configuration-reference/#compresshtml)。
+
+#### `trailingSlash`
+
+**类型：** `'always' | 'never' | 'ignore'`<br />
+**默认值：** `'ignore'`
+
+参阅 [`trailingSlash`](/en/reference/configuration-reference/#trailingslash)。
+
+#### `publicDir`
+
+**类型：** `string`<br />
+**默认值：** `'./public'`
+
+按原样提供的文件所在的目录，相对于 `root`。指向此目录中某个文件的 `<script src>` 必须使用 [`is:inline`](/en/reference/directives-reference/#isinline)。
+
+#### `root`
+
+**类型：** `string`<br />
+**默认值：** Vite 的 `root`
+
+项目根目录，相对于 Vite 的 `root`。
+
+基础 URL 由 Vite 的 [`base`](https://vite.dev/config/shared-options.html#base) 决定。
+
+### `renderToResponse()`
+
+<p>
+
+**类型：** <code>(Component: AstroComponentFactory, options?: <a href="#renderoptions">RenderOptions</a>) => Promise\<Response\></code>
+</p>
+
+将组件渲染为带有 `Content-Type: text/html` 标头的 `Response`。
+
+### `renderToString()`
+
+<p>
+
+**类型：** <code>(Component: AstroComponentFactory, options?: <a href="#renderoptions">RenderOptions</a>) => Promise\<string\></code>
+</p>
+
+将组件渲染为 HTML 字符串。
+
+### `RenderOptions`
+
+[`renderToResponse()`](#rendertoresponse) 和 [`renderToString()`](#rendertostring) 接受一个可选对象，包含以下属性。
+
+#### `props`
+
+**类型：** `Record<string, any>`<br />
+**默认值：** `{}`
+
+组件的属性，可通过 `Astro.props` 访问。
+
+#### `slots`
+
+**类型：** `Record<string, string>`<br />
+**默认值：** `{}`
+
+按插槽名称提供的各插槽 HTML。默认插槽使用 `default`。
+
+#### `request`
+
+**类型：** `Request`<br />
+**默认值：** 对 `http://localhost/` 的 `GET` 请求
+
+可通过 `Astro.request` 和 `Astro.url` 访问。
+
+#### `partial`
+
+**类型：** `boolean`<br />
+**默认值：** `false`
+
+为 `false` 时，渲染完整文档：添加 `<!DOCTYPE html>`，并将组件树的样式表加入 `<head>`。为 `true` 时，只渲染组件的 HTML。

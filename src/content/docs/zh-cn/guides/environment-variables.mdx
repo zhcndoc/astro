@@ -62,7 +62,7 @@ Astro 包括了几个开箱即用的环境变量：
 
 你可以将它们当作其他任意的环境变量来使用。
 
-```ts utils.ts
+```ts title="utils.ts"
 const isProd = import.meta.env.PROD;
 const isDev = import.meta.env.DEV;
 ```
@@ -93,13 +93,13 @@ PUBLIC_POKEAPI="https://pokeapi.co/api/v2"
  <Fragment slot="npm">
     ```shell
     # 运行开发服务器连接到一个 “staging” API
-    npm run astro dev -- --mode staging
+    npx astro dev --mode staging
 
     # 构建一个连接到 “production” API 的站点，并输出额外的调试信息
-    npm run astro build -- --devOutput
+    npx astro build --devOutput
 
     # 构建一个连接到 “testing” API 的站点
-    npm run astro build -- --mode testing
+    npx astro build --mode testing
     ```
  </Fragment>
  <Fragment slot="pnpm">
@@ -136,7 +136,7 @@ Astro 在加载其他文件之前会评估配置文件。这意味着你不能�
 
 你可以在配置文件中使用 `process.env` 来访问其他环境变量，例如 [由 CLI 设置的环境变量](#使用-cli)。
 
-你也可以使用 [Vite 的 `loadEnv` 辅助函数](https://cn.vite.dev/config/#using-environment-variables-in-config) 手动加载 `.env` 文件。
+你也可以使用 [Vite 的 `loadEnv()` 辅助函数](https://cn.vite.dev/config/#using-environment-variables-in-config) 手动加载 `.env` 文件。
 
 ```js title="astro.config.mjs"
 import { loadEnv } from "vite";
@@ -188,7 +188,7 @@ const data = await db(import.meta.env.DB_PASSWORD);
 const data = fetch(`${import.meta.env.PUBLIC_POKEAPI}/pokemon/squirtle`);
 ```
 
-使用 SSR 时，可以根据所使用的 SSR 适配器，在运行时访问环境变量。对于大部分适配器，可以通过 `process.env` 访问环境变量，但有一些适配器在工作时有所不同。Deno 适配器则需要使用 `Deno.env.get()`。在使用 Cloudflare 适配器时，可以参阅如何 [访问 Cloudflare 运行时](/zh-cn/guides/integrations-guide/cloudflare/#cloudflare-运行时) 以处理环境变量。Astro 会检查服务器环境中的变量，如果这些变量不存在，则会在 `.env` 文件中查找它们。
+按需渲染时，运行时访问环境变量的方式取决于所使用的适配器。对于大部分适配器，可以通过 `process.env` 访问环境变量，但有一些适配器在工作时有所不同。Deno 适配器则需要使用 `Deno.env.get()`。在使用 Cloudflare 适配器时，可以参阅如何 [访问 Cloudflare 运行时](/zh-cn/guides/integrations-guide/cloudflare/#cloudflare-运行时) 以处理环境变量。Astro 会检查服务器环境中的变量，如果这些变量不存在，则会在 `.env` 文件中查找它们。
 
 ## 类型安全的环境变量
 
@@ -239,13 +239,13 @@ export default defineConfig({
 ```astro
 ---
 import { API_URL } from "astro:env/client";
-import { API_SECRET_TOKEN } from "astro:env/server";
+import { API_SECRET } from "astro:env/server";
 
 const data = await fetch(`${API_URL}/users`, {
 	method: "GET",
 	headers: {
 		"Content-Type": "application/json",
-		"Authorization": `Bearer ${API_SECRET_TOKEN}`
+		"Authorization": `Bearer ${API_SECRET}`
 	},
 })
 ---
@@ -351,4 +351,4 @@ getSecret("FOO"); // string | undefined
 你不能在以下情况下使用它，必须使用 `process.env`：
 
 - `astro.config.mjs`
-- Script 脚本
+- 在 Astro 外部运行的独立脚本（例如使用 `node` 运行的脚本）

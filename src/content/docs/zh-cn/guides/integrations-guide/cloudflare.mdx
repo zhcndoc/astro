@@ -114,19 +114,23 @@ Cloudflare 适配器使用来自 [`@cloudflare/vite-plugin`](https://developers.
 ### `imageService`
 
 <p>
-**类型：** `'passthrough' | 'cloudflare' | 'cloudflare-binding' | 'compile' | 'custom' | { build: 'compile', runtime?: 'cloudflare-binding' | 'passthrough' }`<br />
+**类型：** `'passthrough' | 'cloudflare' | 'cloudflare-binding' | 'compile' | 'custom' | { build: 'compile' | 'cloudflare-binding', runtime?: 'cloudflare-binding' | 'passthrough' }`<br />
 **默认值：** `'cloudflare-binding'`
 </p>
 
 指定适配器使用哪个图像服务。当配置了不兼容的图像服务时，适配器将默认使用 `cloudflare-binding` 模式。否则，它将使用全局配置的图像服务：
 
 - **`cloudflare`:** 使用 [Cloudflare Image Resizing](https://developers.cloudflare.com/images/image-resizing/) 服务。
-- **`cloudflare-binding`:** 使用 [Cloudflare Images binding](https://developers.cloudflare.com/images/transform-images/bindings/) 来进行图像转换。该绑定会在你部署时自动配置。
+- **`cloudflare-binding`:** 使用 [Cloudflare Images 绑定](https://developers.cloudflare.com/images/transform-images/bindings/) 在构建时转换预渲染路由的图像，在运行时转换按需渲染页面的图像。该绑定会在你部署时自动配置。
 - **`passthrough`:** 使用现有的 [`noop`](/zh-cn/guides/images/#配置-no-op-透传服务) 服务。
 - **`compile`:** 使用[配置图像服务](/zh-cn/reference/configuration-reference/#imageservice)，或回退为内部依赖的组合，在构建时在本地转换预渲染路由的图像。对于按需渲染的页面，则配置为无操作的 `passthrough` 选项。
 - **`custom`:** 使用[配置图像服务](/zh-cn/reference/configuration-reference/#imageservice)（默认使用 Sharp），在构建时处理预渲染路由的静态资源。将图像服务打包以供运行时处理图像，但不会检查该服务是否与 Cloudflare 的 `workerd` 运行时兼容。
 
-你也可以将图像服务配置为一个对象，分别独立设置构建时服务和运行时服务。目前，唯一可用的构建时选项是 `compile`。支持的运行时选项有 `passthrough`（默认）和 `cloudflare-binding`：
+<p><Since v="14.2.0" pkg="@astrojs/cloudflare" /></p>
+
+你也可以将图像服务配置为一个对象，指定构建时服务（`compile` 或 `cloudflare-binding`），并可选地指定运行时服务（`passthrough` 或 `cloudflare-binding`）。
+
+省略运行时服务时，默认值取决于构建时服务的配置。`build: 'compile'` 默认使用 `'passthrough'`，`build: 'cloudflare-binding'` 默认使用 `'cloudflare-binding'`。
 
 ```js title="astro.config.mjs" ins={6}
 import { defineConfig } from 'astro/config';
@@ -135,6 +139,21 @@ import cloudflare from '@astrojs/cloudflare';
 export default defineConfig({
   adapter: cloudflare({
     imageService: { build: 'compile', runtime: 'cloudflare-binding' }
+  }),
+});
+```
+
+使用默认的 `cloudflare-binding` 时，预渲染路由的图像会在 `workerd` 预渲染期间通过该绑定转换，并写入构建产物。如果绑定在构建时无法转换图像，适配器会回退到 Sharp。
+
+要在构建时继续通过绑定优化图像，并在按需渲染的页面上提供原始图像，将 `runtime` 设置为 `'passthrough'`：
+
+```js title="astro.config.mjs" ins={6}
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+
+export default defineConfig({
+  adapter: cloudflare({
+    imageService: { build: 'cloudflare-binding', runtime: 'passthrough' }
   }),
 });
 ```

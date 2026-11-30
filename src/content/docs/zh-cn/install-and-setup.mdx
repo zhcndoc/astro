@@ -5,7 +5,7 @@ sidebar:
 description: '如何安装 Astro 并开始一个新项目。'
 i18nReady: true
 ---
-import { Tabs, TabItem, FileTree, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import { FileTree, Steps } from '@astrojs/starlight/components';
 import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 import ReadMore from '~/components/ReadMore.astro';
 
@@ -21,7 +21,7 @@ import ReadMore from '~/components/ReadMore.astro';
 
 ## 前提条件
 
-- **Node.js** - `v22.22.0` 或更高版本。（奇数版本如 `v23` 不支持。）
+- **Node.js** - `v22.23.4` 或更高版本。（奇数版本如 `v23` 不支持。）
 - **文本编辑器** - 我们推荐使用 [VS Code](https://code.visualstudio.com/) 并安装我们的 [官方 Astro 扩展](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode)。
 - **终端** - Astro 通过其命令行界面（CLI）访问。
 
@@ -86,7 +86,7 @@ Astro 使用 Vite 构建，Vite 默认针对支持现代 JavaScript 的浏览器
 
 ## CLI 安装标志
 
-你可以运行带有附加标志的 `create astro` 命令来自定义安装的过程（例如，对每次询问都统一回答“是”，跳过 Houston 动画）或你的新项目（例如，是否安装 git，添加集成）。
+你可以运行带有附加标志的 `create astro` 命令来自定义安装的过程（例如，对每次询问都统一回答“是”，跳过 Houston 动画）或你的新项目（例如，启用或禁用 Git 版本控制，添加集成）。
 
 <ReadMore>请参阅 [所有可用的 `create astro` 命令标志](https://github.com/withastro/astro/blob/main/packages/create-astro/README.md)。</ReadMore>
 
@@ -195,10 +195,6 @@ Astro 使用 Vite 构建，Vite 默认针对支持现代 JavaScript 的浏览器
 
     首先，在你的项目中安装 Astro 的依赖项。
 
-    :::note[重要]
-    Astro 必须安装在本地，不能全局安装。确保你没有运行 `npm install -g astro`、`pnpm add -g astro` 或 `yarn add global astro`。
-    :::
-
     <PackageManagerTabs>
       <Fragment slot="npm">
       ```shell
@@ -226,7 +222,7 @@ Astro 使用 Vite 构建，Vite 默认针对支持现代 JavaScript 的浏览器
         "dev": "astro dev",
         "build": "astro build",
         "preview": "astro preview"
-      },
+      }
     }
     ```
 
@@ -264,7 +260,7 @@ Astro 使用 Vite 构建，Vite 默认针对支持现代 JavaScript 的浏览器
 
     对于本指南，请将以下代码片段复制并粘贴到你的新文件中：
 
-    ```diff title="public/robots.txt"
+    ```txt title="public/robots.txt"
     # 示例：允许所有机器人扫描并索引你的网站。
     # 完整语法：https://developers.google.com/search/docs/advanced/robots/create-robots-txt
     User-agent: *
@@ -317,7 +313,7 @@ Astro 使用 Vite 构建，Vite 默认针对支持现代 JavaScript 的浏览器
 
     还可以在此列表中添加希望从版本控制中排除的其他文件。例如，如果你使用[其他 `.env` 文件](/zh-cn/guides/environment-variables/#env-files)，也必须将它们加入列表，因为其中可能包含密钥。
 
-8. 接下来
+8. 检查你的项目结构
 
     如果你已经按照上面的步骤操作，你的项目目录现在应该如下所示：
 

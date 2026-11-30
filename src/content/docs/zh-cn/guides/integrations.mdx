@@ -14,7 +14,7 @@ import { FileTree } from '@astrojs/starlight/components';
 集成可以…
 
 - 通过[渲染器](/zh-cn/guides/framework-components/)解锁 React、Vue、Svelte、Solid 以及其他热门 UI 框架。
-- 通过 [SSR 适配器](/zh-cn/guides/on-demand-rendering/) 启用按需渲染。
+- 通过 [适配器](/zh-cn/guides/on-demand-rendering/) 启用按需渲染。
 - 仅需几行代码即可集成 MDX、Partytown 等工具。
 - 为你的项目添加新功能，比如自动生成站点地图（sitemap）。
 - 编写接入构建流程、开发服务器等的自定义代码。
@@ -105,8 +105,7 @@ Astro 集成始终通过 `astro.config.mjs` 文件中的 `integrations` 属性�
 2. 从项目的本地文件内导入自己的集成。
 3. 直接在你的配置文件中编写集成代码。
 
-    ```js
-    // astro.config.mjs
+    ```js title="astro.config.mjs"
     import { defineConfig } from 'astro/config';
     import installedIntegration from '@astrojs/vue';
     import localIntegration from './my-integration.js';
@@ -175,7 +174,7 @@ Astro 集成始终通过 `astro.config.mjs` 文件中的 `integrations` 属性�
 ```js
 integrations: [
   // 示例：通过函数参数自定义集成
-  sitemap({ filter: true })
+  sitemap({ filter: (page) => !page.includes("/secret/") })
 ]
 ```
 
@@ -506,7 +505,7 @@ import { MyReactComponent } from 'my-component';
 
 ```astro
 ---
-import * as Example from 'example-astro-component';
+import * as Example from 'my-component';
 ---
 <Example.MyAstroComponent />
 <Example.MyReactComponent />
@@ -516,8 +515,8 @@ import * as Example from 'example-astro-component';
 
 ```astro
 ---
-import MyAstroComponent from 'example-astro-component/astro';
-import MyReactComponent from 'example-astro-component/react';
+import MyAstroComponent from 'my-component/astro';
+import MyReactComponent from 'my-component/react';
 ---
 <MyAstroComponent />
 <MyReactComponent />
@@ -535,10 +534,10 @@ Astro 没有用于开发的“包模式”。相反，你应该在你的项目�
 
 Astro 目前并未内置测试运行工具。_（如果你有兴趣为此提供帮助，[加入我们的 Discord 社区](https://astro.build/chat)）_
 
-同时，我们目前推荐的测试方案是：
+你可以[使用容器 API 测试 Astro 组件](/zh-cn/guides/testing/#vitest-和容器-api)。你也可以在演示项目中构建测试页面：
 
 <Steps>
-1. 在你的 `demo/src/pages` 目录下新建一个 `fixtures` 目录。
+1. 在你的 `demo/src/pages` 目录下新建一个 `__fixtures__` 目录。
 
 2. 为每个你想要运行的测试添加一个新页面。
 

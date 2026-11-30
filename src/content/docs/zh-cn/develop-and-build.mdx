@@ -3,7 +3,7 @@ title: 开发与构建
 description: '如何在新项目开始工作。'
 i18nReady: true
 ---
-import { Tabs, TabItem, FileTree, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import ReadMore from '~/components/ReadMore.astro';
 import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 
@@ -61,7 +61,7 @@ Astro 将监听你的 `src/` 目录中的实时文件更改，并在你构建时
   </Fragment>
   <Fragment slot="pnpm">
   ```shell
-  pnpm build
+  pnpm run build
   ```
   </Fragment>
   <Fragment slot="yarn">
@@ -71,7 +71,7 @@ Astro 将监听你的 `src/` 目录中的实时文件更改，并在你构建时
   </Fragment>
 </PackageManagerTabs>
 
-Astro 将在一个单独的文件夹（默认为 `dist/`）中构建你的网站的可部署版本，并且你可以在终端中看到其进度。这将在你部署到生产环境之前提醒你项目中的任何构建错误。如果 TypeScript 配置为 `strict` 或 `strictest`，`build` 脚本还将检查你的项目中的类型错误。
+Astro 将在一个单独的文件夹（默认为 `dist/`）中构建你的网站的可部署版本，并且你可以在终端中看到其进度。这将在你部署到生产环境之前提醒你项目中的任何构建错误。如果你还希望在构建前[检查类型错误](/zh-cn/guides/typescript/#类型检验)，请在 `build` 脚本中添加 `astro check`。
 
 当构建完成后，在你的终端中运行适当的 `preview` 命令（例如 `npm run preview`），你就可以在同一个浏览器预览窗口中本地查看你的网站的构建版本。
 

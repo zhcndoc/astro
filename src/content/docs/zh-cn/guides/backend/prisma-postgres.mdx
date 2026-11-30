@@ -4,7 +4,7 @@ description: 使用 Prisma Postgres 为你的 Astro 项目添加无服务器 Pos
 sidebar:
   label: Prisma Postgres
 type: backend
-logo: 'prisma-postgres'
+logo: prisma
 stub: false
 i18nReady: true
 ---
@@ -17,47 +17,40 @@ import ReadMore from '~/components/ReadMore.astro';
 
 推荐使用 [Prisma ORM](https://www.prisma.io/orm) 连接你的 Prisma Postgres 数据库。它提供类型安全查询、迁移和全局性能优化。
 
+本指南使用 Prisma ORM 8。如果你使用 Prisma ORM 7，请参阅 Prisma 文档中的 [Prisma ORM 7 Astro 指南](https://www.prisma.io/docs/guides/v7/frameworks/astro)。
+
 ### 前提条件
 - 一个已安装适配器并支持 [按需渲染（SSR）](/zh-cn/guides/on-demand-rendering/)的 Astro 项目。
-- Prisma ORM 7。Prisma ORM 8 使用不同的设置方式，本指南不涵盖。
+- 符合 [Astro 最低要求](/zh-cn/install-and-setup/#前提条件)的 Node.js 版本。如果你使用 Node.js v24，请确保版本为 v24.11.0 或更高，以满足 Prisma ORM 8 的要求。
 
 ### 安装依赖并初始化 Prisma
 
-运行以下命令安装所需的 Prisma 依赖项：
+在你的项目中运行以下命令，安装 Prisma ORM 并创建初始文件：
 
 ```bash
-npm install prisma@7 tsx dotenv --save-dev
-npm install @prisma/adapter-pg@7 @prisma/client@7
+npx prisma@latest orm init --target postgres --authoring psl
 ```
 
-安装完成后，使用以下命令在项目中初始化 Prisma：
+该命令会安装 `prisma` CLI、`@prisma/orm-postgres` 和 `dotenv`，并创建以下文件：
+- `prisma.config.ts`，从 `.env` 加载 `DATABASE_URL`
+- `src/prisma/contract.prisma`，包含一个初始数据模型
+- `src/prisma/db.ts`，导出 Prisma ORM 客户端
+- `.env.example`
+
+如果你已有 Prisma Postgres 数据库，请将其连接字符串添加到 `.env` 中的 `DATABASE_URL`。否则，运行以下命令创建数据库并自动写入连接字符串：
 
 ```bash
-npx prisma init --db --output ./generated
+npx create-db@latest --env .env
 ```
 
-设置 Prisma Postgres 数据库时，你需要回答几个问题。选择离你位置最近的区域，并为数据库取一个容易记住的名称，例如“我的 Astro 项目”。
-
-这将创建：
-- 一个包含 `schema.prisma` 文件的 `prisma/` 目录
-- 一个从 `.env` 加载 `DATABASE_URL` 的 `prisma7.config.ts` 文件
-- 一个已设置好 `DATABASE_URL` 的 `.env` 文件
+该命令会输出一个认领链接。打开链接并登录，以保留该数据库。Prisma 会在 24 小时后删除未认领的数据库。
 
 ### 定义模型
 
-即使你还不需要任何特定的数据模型，Prisma 仍要求在模式中至少定义一个模型，以便生成客户端并应用迁移。
+Prisma 要求在契约中至少定义一个模型，才能创建数据库表。以下示例定义了一个占位模型 `Post`。请用它替换 `src/prisma/contract.prisma` 中的内容。以后可以安全地删除它，或用反映实际数据的模型替换它。
 
-以下示例将 `Post` 模型定义为占位符。将此模型添加到你的架构中即可开始使用。之后你可以放心地删除或用反映你实际数据的模型替换它。
-
-```prisma title="prisma/schema.prisma" ins={11-16}
-generator client {
-  provider = "prisma-client"
-  output   = "./generated"
-}
-
-datasource db {
-  provider = "postgresql"
-}
+```prisma title="src/prisma/contract.prisma"
+// use prisma-8
 
 model Post {
   id        Int     @id @default(autoincrement())
@@ -67,51 +60,42 @@ model Post {
 }
 ```
 
-在 [Prisma schema](https://www.prisma.io/docs/orm/v7/prisma-schema/overview) 参考文档中了解更多关于配置 Prisma ORM 设置的信息。
+请保留文件顶部的 `// use prisma-8` 行，它会告诉 Prisma 该文件使用哪种契约语法。有关如何配置 Prisma ORM 的更多信息，请参阅 [Prisma 契约参考](https://www.prisma.io/docs/orm/contract-authoring/psl-syntax)。
 
-### 生成客户端
+### 生成契约文件
 
-运行以下命令以从你的 schema 生成 Prisma 客户端：
-
-```bash
-npx prisma generate
-```
-
-### 生成迁移文件
-
-运行以下命令根据你的模式创建数据库表。这还将创建包含迁移历史记录文件的 `prisma/migrations/` 目录。
+运行以下命令，生成 `src/prisma/db.ts` 导入的类型化文件。每次更改契约后都要重新运行此命令：
 
 ```bash
-npx prisma migrate dev --name init
+npx prisma contract emit
 ```
 
-### 创建 Prisma 客户端
+### 创建数据库表
 
-在 `/src/lib` 目录中，创建一个 `prisma.ts` 文件。该文件将初始化并导出你的 Prisma 客户端实例，以便你可以在整个 Astro 项目中查询数据库。
+运行以下命令，根据契约创建数据库表。该命令还会创建 `migrations/` 目录，用于记录数据库的状态：
 
-```typescript title="src/lib/prisma.ts"
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../prisma/generated/client';
-
-const connectionString = import.meta.env.DATABASE_URL;
-const adapter = new PrismaPg({ connectionString });
-const prisma = new PrismaClient({ adapter });
-
-export default prisma;
+```bash
+npx prisma db init
 ```
+
+如果命令因 `Connection terminated unexpectedly` 而中止，你刚创建的数据库仍在启动。等待几秒后重新运行该命令。
+
+更改契约后，再次运行 `npx prisma db update` 将更改应用到数据库。
 
 ### 查询和显示数据
 
-以下示例展示了如何使用 Prisma 客户端仅按 `id` 排序获取已发布的帖子，并在 Astro 模板中显示标题和帖子内容：
+`src/prisma/db.ts` 导出的 `db` 客户端只创建一次，并在整个项目中复用。模型按其所属的 PostgreSQL schema 分组，因此可以通过 `db.orm.public.Post` 访问 `Post` 模型。
+
+以下示例只获取已发布的帖子，按 `id` 排序，并在 Astro 模板中显示帖子的标题和内容：
 
 ```astro title="src/pages/posts.astro" {2, 4-7}
 ---
-import prisma from '../lib/prisma';
+import { db } from '../prisma/db';
 
-const posts = await prisma.post.findMany({
-  where: { published: true },
-  orderBy: { id: 'desc' }
-});
+const posts = await db.orm.public.Post
+  .where({ published: true })
+  .orderBy((post) => post.id.desc())
+  .all();
 ---
 
 <html>
@@ -132,7 +116,7 @@ const posts = await prisma.post.findMany({
 </html>
 ```
 
-最好的做法是在 API 路由中处理查询。有关如何在 Astro 项目中使用 Prisma ORM 的更多信息，请参考 [Astro + Prisma ORM 指南](https://www.prisma.io/docs/guides/astro)。
+建议在 API 路由中处理查询。有关如何在 Astro 项目中使用 Prisma ORM 的更多信息，请参阅 [Astro + Prisma ORM 指南](https://www.prisma.io/docs/guides/frameworks/astro)和 [Prisma 的数据读取指南](https://www.prisma.io/docs/orm/fundamentals/reading-data)。
 
 ## 连接其他 ORM 或库
 
@@ -189,4 +173,4 @@ await client.end();
 
 ## 官方资源
 
-- [Astro + Prisma ORM 指南](https://www.prisma.io/docs/guides/astro)
+- [Astro + Prisma ORM 指南](https://www.prisma.io/docs/guides/frameworks/astro)
