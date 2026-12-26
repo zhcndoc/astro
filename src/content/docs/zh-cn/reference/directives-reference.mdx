@@ -15,8 +15,8 @@ import ReadMore from '~/components/ReadMore.astro'
 
 有效的模板指令需要:
 
-- 在其名称中包括冒号 `:`，使用 `X:Y` 的形式（例如：`client:load`）。
-- 对编译器可见（例如：`<X {...attr}>`，如果 `attr` 包含了指令，则不会工作）。
+- 名称中包含冒号 `:`，格式为 `X:Y`（例如 `client:load`）。
+- 编译器能够识别该指令（例如，如果 `attr` 包含指令，`<X {...attr}>` 就无法正常工作）。
 
 部分模板指令，可以传递自定义值：
 
@@ -27,9 +27,11 @@ import ReadMore from '~/components/ReadMore.astro'
 
 ## 通用指令
 
+这些指令允许你控制元素的类或内容。
+
 ### `class:list`
 
-`class:list={...}` 接收 class 数组，并将其转换为 class 字符串。这是受流行的 @lukeed [clsx](https://github.com/lukeed/clsx) 辅助库的启发。
+将类值数组转换为类名字符串。该功能由 @lukeed 开发的流行辅助库 [clsx](https://github.com/lukeed/clsx) 提供支持。
 
 `class:list` 接收数组，其中有几种不同的可能值：
 
@@ -47,9 +49,11 @@ import ReadMore from '~/components/ReadMore.astro'
 
 ### `set:html`
 
-`set:html={string}` 将 HTML 字符串注入元素中，类似于设置 `el.innerHTML`。
+将 HTML 字符串注入元素，类似于设置 `el.innerHTML`。
 
+:::caution
 **该值不会被 Astro 自动转义**！请确保你信任该值，或者在传递给模板前对其进行手动转义。忘记这样做可能会使你受到[跨网站脚本（XSS）攻击](https://owasp.org/www-community/attacks/xss/)。
+:::
 
 ```astro
 ---
@@ -63,25 +67,24 @@ const rawHTMLString = "Hello <strong>World</strong>"
 
 你也可以在 `<Fragment>` 上使用 `set:html` 来避免添加不必要的封装元素。这在从 CMS 获取 HTML 时特别有用。
 
-```astro
+```astro title="src/pages/index.astro"
 ---
+import fetchHTMLFromMyCMS from '../lib/cms.js';
 const cmsContent = await fetchHTMLFromMyCMS();
 ---
-<Fragment set:html={cmsContent}>
+<Fragment set:html={cmsContent} />
 ```
 
-`set:html={Promise<string>}` 将封装在 Promise 中的 HTML 字符串注入到元素中。
+该值也可以是一个解析为 HTML 字符串的 `Promise`。这可以用于注入存储在外部（例如数据库中）的 HTML。
 
-这可用于注入存储在外部的 HTML，例如在数据库中。
-
-```astro
+```astro title="src/pages/blog.astro"
 ---
 import api from '../db/api.js';
 ---
 <article set:html={api.getArticle(Astro.props.id)}></article>
 ```
 
-`set:html={Promise<Response>}`将一个[Response 响应](https://developer.mozilla.org/zh-CN/docs/Web/API/Response)注入到元素中。
+该值也可以是一个解析为 [`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) 的 `Promise`。Astro 会将响应体注入元素。
 
 这在使用 `fetch()` 时最有用。 例如，从以前的静态站点生成器中获取旧的文章。
 
@@ -105,9 +108,11 @@ import api from '../db/api.js';
 
 ### `set:text`
 
-`set:text={string}` 将文本字符串注入元素中，类似于设置 `el.innerText`。与 `set:html` 不同的是，传递的 `string` 值会被 Astro 自动转义。
+将文本字符串注入元素，类似于设置 `el.innerText`。与 `set:html` 不同，传入的 `string` 值会由 Astro 自动转义。
 
-这相当于直接将变量传入模板表达式（例如：`<div>{someText}</div>`），因此这个指令并不常用。
+这相当于将变量直接传给模板表达式（例如 `<div>{someText}</div>`），因此该指令并不常用。
+
+<span id="client-directives"></span>
 
 ## 客户端指令
 
@@ -115,14 +120,17 @@ import api from '../db/api.js';
 
 默认情况下，UI 框架组件不会在客户端激活。如果没有 `client:*` 指令，它的 HTML 将被渲染到页面上，而无需 JavaScript。
 
-客户端指令只能用于直接引入到 `.astro` 组件中的 UI 框架组件。 使用 [动态标签](/zh-cn/reference/astro-syntax/#动态标签) 和 [通过 `components` prop 传递的自定义组件](/zh-cn/guides/integrations-guide/mdx/#将-components-传给-mdx-内容) 时，不支持 Hydration 指令。
+客户端指令只能用于直接导入 `.astro` 组件的 UI 框架组件。使用[动态标签](/zh-cn/reference/astro-syntax/#动态标签)和[通过 `components` 属性传入的自定义组件](/zh-cn/guides/integrations-guide/mdx/#将-components-传给-mdx-内容)时，不支持客户端指令。
 
 ### `client:load`
 
-- **优先级**：高
-- **适用于**：立即可见的UI元素，需要尽快进行互动。
+<p>
 
-在页面加载时，立即加载并激活组件的 JavaScript。
+**优先级：** 高<br />
+- **适用于**：立即可见的UI元素，需要尽快进行互动。
+</p>
+
+页面加载时立即加载组件的 JavaScript 并激活组件。
 
 ```astro
 <BuyButton client:load />
@@ -130,16 +138,19 @@ import api from '../db/api.js';
 
 ### `client:idle`
 
-- **优先级**：中
-- **适用于**：优先级较低的 UI 元素，不需要立即进行互动。
+<p>
 
-一旦页面完成了初始加载，并触发 `requestIdleCallback` 事件，就会加载并激活组件中的 JavaScript。如果你所在的浏览器不支持 [`requestIdleCallback`](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/requestIdleCallback)，那么就会使用文档 [`load`](https://developer.mozilla.org/zh-CN/docs/Web/API/Window/load_event) 事件。
+**优先级：** 中<br />
+- **适用于**：优先级较低的 UI 元素，不需要立即进行互动。
+</p>
+
+页面完成初始加载并触发 `requestIdleCallback` 事件后，加载组件的 JavaScript 并激活组件。如果浏览器不支持 [`requestIdleCallback`](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback)，则使用文档的 [`load`](https://developer.mozilla.org/en-US/docs/Web/API/Window/load_event) 事件。
 
 ```astro
 <ShowHideButton client:idle />
 ```
 
-#### `timeout`
+#### `timeout` 选项
 
 <p><Since v="4.15.0" /></p>
 
@@ -153,16 +164,20 @@ import api from '../db/api.js';
 
 ### `client:visible`
 
-- **优先级**：低
-- **适用于**：低优先级 UI 元素，这些元素要么在页面的下方（折叠中），要么加载时非常耗费资源，如果用户没有看到这些元素，你宁愿不加载它们。
+<p>
 
-一旦组件进入用户的视口，就加载组件的 JavaScript 并使其激活。这在其内部使用 `IntersectionObserver` 来跟踪可见性。
+**优先级：** 低<br />
+- **适用于**：低优先级 UI 元素，这些元素要么在页面的下方（折叠中），要么加载时非常耗费资源，如果用户没有看到这些元素，你宁愿不加载它们。
+</p>
+
+当组件进入用户的视口时，加载组件的 JavaScript 并激活组件。内部使用 `IntersectionObserver` 跟踪可见性。
 
 ```astro
 <HeavyImageCarousel client:visible />
 ```
 
-#### `client:visible={{rootMargin}}`
+#### `rootMargin` 选项
+
 <p><Since v="4.1.0" /></p>
 
 可选项，可以通过指定 `rootMargin`，为底层的 `IntersectionObserver` 传递 `rootMargin` 值。当指定了 `rootMargin` 时，组件 JavaScript 将在组件周围指定的边距（以像素为单位）进入视口时进行水合，而不是组件本身。
@@ -175,22 +190,31 @@ import api from '../db/api.js';
 
 ### `client:media`
 
-- **优先级**：低
+<p>
+
+**优先级：** 低<br />
 - **适用于**：侧边栏折叠或其他可能只在某些屏幕尺寸上可见的元素。
+</p>
 
-`client:media={string}` 一旦满足一定的 CSS 媒体查询条件，就会加载并激活组件的 JavaScript。
-
-:::note
-如果该组件在 CSS 中已隐藏，只在满足媒体查询条件时显示，那么只需使用 `client:visible` 就行，而不必传递相同的媒体查询给指令。
-:::
+满足特定 CSS 媒体查询条件后，加载组件的 JavaScript 并激活组件。
 
 ```astro
 <SidebarToggle client:media="(max-width: 50em)" />
 ```
 
+:::note
+如果你已在 CSS 中使用媒体查询控制组件的显示和隐藏，那么使用 `client:visible` 可能更简单，无需再将同一个媒体查询传给指令。
+:::
+
 ### `client:only`
 
-`client:only={string}` **跳过** HTML 服务端渲染，只在客户端进行渲染。它的作用类似于 `client:load`，它在页面加载时立即加载、渲染和润色组件。
+<p>
+
+**优先级：** 高<br />
+**适用于：** 使用浏览器 API（如 `window`、`localStorage`）且无法在服务端渲染的组件。
+</p>
+
+跳过服务端 HTML 渲染，只在客户端渲染组件。与 `client:load` 类似，它会在页面加载时立即加载、渲染并激活组件。
 
 **你必须正确传递组件所用框架！** 因为 Astro 不会在构建过程中/在服务器上运行该组件，Astro 不知道你的组件使用什么框架，除非你明确告诉它。
 
@@ -214,24 +238,27 @@ import api from '../db/api.js';
 
 ### 自定义客户端指令
 
-自 Astro 2.6.0 版本开始，集成还可以添加自定义的 `client:*` 指令，以更改组件的注水方式和时机。
+<p><Since v="2.6.0" /></p>
 
-请访问 [`addClientDirective` API](/zh-cn/reference/integrations-reference/#addclientdirective-选项) 页面，了解如何创建自定义的客户端指令。
+集成还可以添加自定义的 `client:*` 指令，更改激活组件的方式和时机。
 
+<ReadMore>在集成 API 参考中了解如何[添加自定义客户端指令](/zh-cn/reference/integrations-reference/#addclientdirective-选项)。</ReadMore>
 
 ## 服务器端指令
+
+<p><Since v="5.0.0" /></p>
 
 这些指令用于控制如何渲染服务器岛屿组件。
 
 ### `server:defer`
 
-`server:defer` 指令将组件转换为服务器岛屿，使其在页面渲染范围之外按需渲染。
+将组件转换为服务端岛屿，让它独立于页面其余部分的渲染过程进行按需渲染。
 
-<ReadMore>了解更多关于使用 [服务器岛屿组件](/zh-cn/guides/server-islands/) 的内容。</ReadMore>
-
-```astro
+```astro title="src/pages/index.astro"
 <Avatar server:defer />
 ```
+
+<ReadMore>了解更多关于使用 [服务器岛屿组件](/zh-cn/guides/server-islands/) 的内容。</ReadMore>
 
 ## 脚本和样式指令
 
@@ -245,13 +272,13 @@ import api from '../db/api.js';
 
 你可以在组件中同时使用 `<style>` 和 `<style is:global>`，创建一些全局样式规则，同时仍对大部分组件 CSS 进行作用域控制。
 
-<ReadMore>有关全局样式工作的更多细节，请参见 [样式 & CSS](/zh-cn/guides/styling/#全局样式) 页面。</ReadMore>
-
-```astro
+```astro title="src/layouts/Layout.astro"
 <style is:global>
   body a { color: red; }
 </style>
 ```
+
+<ReadMore>在样式和 CSS 指南中详细了解如何[使用全局样式](/zh-cn/guides/styling/#全局样式)。</ReadMore>
 
 ### `is:inline`
 
@@ -270,7 +297,7 @@ import api from '../db/api.js';
 
 :::caution
 只要在 `<script>` 或 `<style>` 标签上使用除 `src` 以外的任何属性，就相当于使用 `is:inline` 指令。
-唯一例外的是在 `<style>` 标签上使用 [`define:vars` 指令](#definevars)，它不会自动应用 `is:inline`。
+唯一的例外是在 `<style>` 标签上使用 [`define:vars` 指令](#definevars)，此时不会自动隐含 `is:inline`。
 :::
 
 ```astro
@@ -290,7 +317,7 @@ import api from '../db/api.js';
 
 ### `define:vars`
 
-`define:vars={...}` 可以将服务器端的变量从组件 frontmatter 传递给客户端的 `<script>` 或 `<style>` 标签。支持任何 **JSON 可序列化的** frontmatter 变量，包括通过 `Astro.props` 传递给组件的 `props`。值可以使用 [`JSON.stringify()`](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) 进行序列化。
+将组件 frontmatter 中的服务端变量传递给客户端的 `<script>` 或 `<style>` 标签。支持任何可以序列化为 JSON 的 frontmatter 变量，包括通过 `Astro.props` 传给组件的 `props`。值会使用 [`JSON.stringify()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) 进行序列化。
 
 ```astro
 ---
@@ -320,11 +347,13 @@ const message = "Astro is awesome!";
 
 ## 高级指令
 
+这些指令控制 Astro 编译器如何处理你的模板。
+
 ### `is:raw`
 
-`is:raw` 会让 Astro 编译器将该元素的任何子项都视为文本。这意味着该组件中所有特殊的 Astro 模板语法都不会生效。
+告诉 Astro 编译器将该元素的所有子内容视为文本。这意味着此组件内的所有特殊 Astro 模板语法都会被忽略。
 
-例如，如果你有一个自定义的 Katex 组件，它将一些文本转换为 HTML，你可以这样做：
+以下示例使用 `is:raw` 将包含花括号的文本传给自定义的 `<Katex />` 组件：
 
 ```astro
 ---

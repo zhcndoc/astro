@@ -11,7 +11,7 @@ Astro 使用**基于文件的路由**，它根据项目 `src/pages` 目录中的
 
 ## 页面之间的导航
 
-Astro 使用标准 HTML [`<a>` 元素](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/a) 在路由之间导航。 没有提供特定框架的 `<Link>` 组件。
+Astro 使用标准 HTML [`<a>` 元素](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/a) 在路由之间导航。 没有提供特定框架的 `<Link>` 组件。
 
 ```astro title="src/pages/index.astro"
 <p>Read more <a href="/about/">about</a> Astro!</p>
@@ -43,7 +43,7 @@ Astro 页面文件可以在其文件名中指定动态路由参数以生成多�
 
 例如，`src/pages/authors/[author].astro` 可以为你博客上的每一位作者生成一个简介页面，而 `author` 将作为一个你可以从页面内部访问的 _参数_ 。
 
-在 Astro 默认的静态输出模式中，这些页面是在构建时生成的，因此你必须预设对应文件的 `author` 列表。而在 SSR 模式下，将根据请求为任何匹配的路由生成一个页面。
+在 Astro 默认的静态输出模式下，这些页面会在构建时生成，因此你必须预先确定要为哪些 `author` 生成对应的文件。按需渲染时，任何匹配的路由都会在收到请求时生成页面。
 
 ### 静态 （SSG） 模式
 
@@ -146,6 +146,8 @@ const { path } = Astro.params;
 }
 ```
 
+<span id="example-dynamic-pages-at-multiple-levels"></span>
+
 #### 示例：多级动态页面
 
 在下面的示例中， 剩余参数（`[...slug]`）和 `getStaticPaths()` 的 [`props`](/zh-cn/reference/routing-reference/#通过-props-传递数据) 为不同深度的 slug 生成页面。
@@ -208,9 +210,9 @@ const { resource, id } = Astro.params;
 
 该页面将为任意的 `resource` 和 `id` 提供服务： `resources/users/1`、 `resources/colors/blue` 等。
 
-#### 修改 `[...slug]` 示例用于SSR
+#### 修改 `[...slug]` 示例以适应按需渲染
 
-由于 SSR 页面无法使用 `getStaticPaths()`，因此无法接收 props。可以通过在对象中查找 `slug` 参数的值，将 [前面的示例](#示例多级动态页面) 调整为 SSR 模式。如果路由位于根目录（“/”），则 `slug` 参数为 `undefined`。如果对象中不存在该值，将重定向到 404 页面。
+按需渲染的页面不能使用 `getStaticPaths()`，因此无法接收 props。可以通过在对象中查找 `slug` 参数的值，将[前面的示例](#example-dynamic-pages-at-multiple-levels)改为按需渲染。如果路由位于根路径（“/”），`slug` 参数将为 `undefined`。如果对象中不存在该值，页面将重定向到 404 页面。
 
 ```astro title="src/pages/[...slug].astro"
 ---
@@ -283,7 +285,7 @@ export default defineConfig({
 }
 ```
 
-使用 SSR（服务器端渲染）或者静态适配器，你还可以将对象作为值提供，除了新的 `destination` 端点指向之外，还可以指定 `status` 状态码：
+使用按需渲染或静态适配器时，也可以提供对象作为值，这样除了新的 `destination` 外，还可以指定 `status` 码：
 
 ```js title="astro.config.mjs" {5-8}
 import { defineConfig } from "astro/config";
@@ -302,7 +304,7 @@ export default defineConfig({
 });
 ```
 
-在运行 `astro build` 时，默认情况下，Astro 将输出带有 [meta refresh](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/meta#examples) 标签的 HTML 文件。支持的适配器将会使用托管服务器的配置文件写入重定向信息。
+在运行 `astro build` 时，默认情况下，Astro 将输出带有 [meta refresh](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/meta#setting_a_page_redirect) 标签的 HTML 文件。支持的适配器将会使用托管服务器的配置文件写入重定向信息。
 
 状态码默认为 `301`。如果构建为 HTML 文件，则服务器不会使用状态码。
 
@@ -340,7 +342,7 @@ if (!isLoggedIn(cookie)) {
 重写对于用户体验和 SEO 也非常有用。它允许你显示需要将访问者重定向到其他页面或返回 404 状态的内容。
 重写的一个常见用途是为语言的不同变体显示相同的本地化内容。
 
-以下示例使用重写来在访问 `/es-CU/`（古巴西班牙语）URL 路径时渲染 `/es/` 版本的页面。当访问者导航到 `/es-cu/articles/introduction` URL 时，Astro 将渲染由文件 `src/pages/es/articles/introduction.astro` 生成的内容。
+以下示例使用重写来在访问 `/es-cu/`（古巴西班牙语）URL 路径时渲染 `/es/` 版本的页面。当访问者导航到 `/es-cu/articles/introduction` URL 时，Astro 将渲染由文件 `src/pages/es/articles/introduction.astro` 生成的内容。
 
 ```astro title="src/pages/es-cu/articles/introduction.astro"
 ---
@@ -407,7 +409,7 @@ Astro 需要知道哪个路由应该被用来构建页面。为此，它会按�
 - 路径段更多的路由将优先于不太具体的路由。在上面的例子中，所有在 `/posts/` 下的路由优先于根目录的 `/[...slug].astro`。
 - 没有路径参数的静态路由将优先于动态路由。例如，`/posts/create.astro` 优先于示例中的所有其他路由。
 - 使用命名参数的动态路由优先于剩余参数。例如，`/posts/[page].astro` 优先于 `/posts/[...slug].astro`。
-- 预渲染的动态路由优先于服务器动态路由。
+- 预渲染的动态路由优先于按需渲染的动态路由。
 - 端点优先于页面。
 - 基于文件的路由优先于重定向。
 - 如果以上规则都无法决定顺序，路由将根据你的 Node 安装的默认语言环境按字母顺序排序。
@@ -434,7 +436,7 @@ Astro 支持内置分页，用于需要分割成多个页面的大量数据。As
 
 分页的路由名应该使用与标准动态路由一样的 `[bracket]` 语法。例如，文件名 `/astronauts/[page].astro` 将生成 `/astronauts/1`、`/astronauts/2` 等路由，其中 `[page]` 是生成的页码。
 
-你可以用 `paginate()` 函数根据数组值生成这些页面：
+下面的示例使用 `paginate()` 函数为一个值数组生成这些页面：
 
 ```astro /{ (paginate) }/ /paginate\\(.*\\);/ /(?<=const.*)(page)/ /page\\.[a-zA-Z]+/
 ---
@@ -527,7 +529,7 @@ const { page } = Astro.props;
 
 分页的一个更高级的用例是**嵌套分页**。当分页与其他动态路由参数相结合时，你可以使用嵌套式分页和一些属性或标签来将分页进行分类。
 
-例如，如果你想通过一些标签来分组你的分页的 Markdown 帖子，你可以通过创建一个 `/src/pages/[tag]/[page].astro` 的页面来使用嵌套分页，该页面将匹配以下链接。
+例如，如果你想通过一些标签来分组你的分页的 Markdown 帖子，你可以通过创建一个 `src/pages/[tag]/[page].astro` 的页面来使用嵌套分页，该页面将匹配以下链接。
 
 - `/red/1` (tag=red)
 - `/red/2` (tag=red)
@@ -536,7 +538,7 @@ const { page } = Astro.props;
 
 嵌套分页的工作原理是使用 `getStaticPaths()` 返回每个分组的 `paginate()` 结果数组。
 
-在下面的例子中，我们将实现嵌套分页来建立上面列出的URL。
+下面的示例实现了嵌套分页，用于构建上面列出的 URL：
 
 ```astro /(?:[(]|=== )(tag)/ "params: { tag }," /const [{ ]*(page|params)/
 ---
@@ -580,3 +582,183 @@ const params = Astro.params;
     - _utils.js
     - **project1.md**
 </FileTree>
+
+## 高级路由
+
+<p><Since v="7.0.0" /></p>
+
+默认情况下，Astro 通过内置流程处理每个请求，按固定顺序执行各个处理程序，依次完成尾部斜杠规范化、重定向、会话、操作、用户中间件、页面渲染、国际化和缓存。这个流程覆盖了最常见的路由和请求处理场景，但未必适合每个项目。
+
+通过 Astro 的高级路由功能，你可以用自己的流程替换内置流程，自行选择要使用哪些内置功能，以及在哪个阶段使用。你还可以在流程中的任何位置添加自定义逻辑，从而完全掌控 Astro 处理传入请求的方式。
+
+### 创建自定义入口
+
+如果默认流程不能满足你的需求，可以创建一个 `src/fetch.ts` 文件来覆盖它，该文件默认导出一个包含 `fetch()` 方法的对象。该方法接收一个标准的 [Request](https://developer.mozilla.org/en-US/docs/Web/API/Request)，并且必须返回一个 [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response)。
+
+```ts title="src/fetch.ts"
+import type { Fetchable } from 'astro';
+
+export default {
+  async fetch(request) {
+    // Your custom request handling logic here
+    return new Response("Hello from advanced routing!");
+  }
+} satisfies Fetchable;
+```
+
+Astro 的高级路由入口支持多种文件格式：`.ts`、`.js`、`.mjs` 和 `.mts`。大多数情况下建议使用 `.js`，需要 TypeScript 支持时则建议使用 `.ts`。
+
+### 更改入口文件名
+
+默认情况下，Astro 将 `src/fetch.ts` 作为高级路由入口。你可以在 Astro 配置文件中设置 [`fetchFile`](/en/reference/configuration-reference/#fetchfile) 选项来更改它。
+
+下面的示例让 Astro 查找 `src/handler.ts` 来替代 `src/fetch.ts`：
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  fetchFile: 'handler',
+});
+```
+
+将 `fetchFile` 设为 `null` 可以完全禁用此入口。如果你已有一个用于其他用途的 `src/fetch.ts` 文件，这就很有用：
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  fetchFile: null,
+});
+```
+
+### 添加自定义逻辑
+
+高级路由的主要优势在于可以将自定义逻辑插入请求处理流程。你可以在 Astro 接触请求之前、流程中的各阶段之间，或响应生成之后运行代码。
+
+有两种方法可以实现：
+
+- 使用 [`astro()` 处理程序](/en/reference/modules/astro-fetch/#astro)运行完整的内置流程，并在其之前或之后添加逻辑。
+- 组合来自 [`astro/fetch`](/en/reference/modules/astro-fetch/) 或 [`astro/hono`](/zh-cn/reference/modules/astro-hono/) 的独立处理程序，更精细地控制执行顺序。
+
+#### 使用 `astro()` 运行完整流程
+
+如果想保留 Astro 内置的路由行为，同时需要在其前后添加自定义逻辑，请使用 [`astro()`](/en/reference/modules/astro-fetch/#astro)。这种方法会保留默认的流程顺序，让你在同一处添加预处理和后处理。对于记录请求日志、设置自定义响应头等许多场景，使用 `astro()` 就足够了。
+
+下面的示例在运行 Astro 处理流程前记录每个传入请求，并在 Astro 完成处理后为响应添加自定义头：
+
+```ts title="src/fetch.ts"
+import { FetchState, astro } from 'astro/fetch';
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+
+    // Custom pre-processing, runs before any Astro handler
+    console.log(`${request.method} ${new URL(request.url).pathname}`);
+
+    const response = await astro(state);
+
+    // Custom post-processing, runs after Astro renders
+    response.headers.set('X-Powered-By', 'Astro');
+    return response;
+  },
+};
+```
+
+:::caution
+传入请求的路径名不一定与 Astro 内部匹配的路由相同，因此 `url.pathname.startsWith('/dashboard')` 这类检查可能会被绕过。
+
+不要通过在预处理时将请求路径名与字符串进行匹配来授权请求。如需保护路由，应由负责路由匹配的路由器（例如 [Hono](#using-with-hono)）来匹配它们。
+:::
+
+#### 组合独立的处理程序
+
+如果需要更精细地控制流程的执行顺序，或希望省略某些功能，可以组合来自 [`astro/fetch`](/en/reference/modules/astro-fetch/) 的各个处理函数。
+
+每个处理程序都会操作一个 [`FetchState` 对象](/en/reference/modules/astro-fetch/#fetchstate)，其中记录了各请求的专属数据，例如匹配的路由、Cookie 和会话。你可以按适合项目的顺序调用处理程序，并在阶段之间插入自定义逻辑。不过，有些处理程序依赖另一个处理程序的输出，因此必须在它之后调用。
+
+下面的示例仅运行项目中用到的处理程序，并在执行操作后、渲染页面前添加自定义逻辑。然后将 `middleware()` 和 `pages()` 返回的响应传给 `i18n()` 进行后处理：
+
+```ts title="src/fetch.ts"
+import {
+  FetchState,
+  actions,
+  middleware,
+  pages,
+  i18n,
+} from 'astro/fetch';
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+
+    const actionResponse = await actions(state);
+    if (actionResponse) return actionResponse;
+
+    // Custom logic between actions and page rendering
+    console.log(`Rendering ${new URL(request.url).pathname}`);
+
+    const response = await middleware(state, (s) => pages(s));
+    return i18n(state, response);
+  },
+};
+```
+
+<span id="using-with-hono"></span>
+
+### 与 Hono 搭配使用
+
+Astro 还通过 [`astro/hono`](/zh-cn/reference/modules/astro-hono/) 为所有处理函数提供兼容 Hono 的封装。如果你更喜欢使用 [Hono](https://hono.dev/) 作为路由框架，可以从 `src/fetch.ts` 文件中导出一个 Hono 应用：
+
+```ts title="src/fetch.ts"
+import { Hono } from 'hono';
+import { logger } from 'hono/logger';
+import { actions, middleware, i18n, pages } from 'astro/hono';
+
+const app = new Hono();
+
+// Hono middleware
+app.use(logger());
+
+// Astro handlers (as Hono middleware)
+app.use(actions());
+app.use(middleware());
+app.use(i18n());
+app.use(pages());
+
+export default app;
+```
+
+Hono 遵循 [Hono 中间件执行顺序](https://hono.dev/docs/guides/middleware#execution-order)，按挂载顺序运行处理程序。每个处理程序可以自行返回响应，此时挂载在其后的处理程序都不会运行；也可以先让后续处理程序运行，再修改它们的响应：
+
+- `pages()` 始终返回响应，必须最后挂载。
+- `actions()` 直接返回 action RPC 请求的响应，不会调用 `next()`。如果你的中间件需要处理这些请求，请将 `middleware()` 挂载在 `actions()` 之前。
+
+还可以为需要保护的 Hono 路由注册授权检查，限制对这些路由的访问：
+
+```ts title="src/fetch.ts"
+import { Hono } from 'hono';
+import { actions, middleware, i18n, pages } from 'astro/hono';
+import { isLoggedIn } from './lib/auth';
+
+const app = new Hono();
+
+// Guard every route under /dashboard.
+app.use('/dashboard', requireAuth);
+app.use('/dashboard/*', requireAuth);
+
+app.use(actions());
+app.use(middleware());
+app.use(i18n());
+app.use(pages());
+
+export default app;
+
+async function requireAuth(c, next) {
+  if (!(await isLoggedIn(c.req.raw))) {
+    return c.redirect('/login');
+  }
+  return next();
+}
+```

@@ -1,0 +1,16 @@
+---
+title: Could not find esbuild.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/runtime/src/internal/core/errors/errors-data.ts
+---
+
+> **MissingEsbuild**：找不到 `vite.OPTION: 'esbuild'` 所需的 esbuild。请在项目中手动安装 esbuild（`esbuild`），或移除该选项以使用 Vite 的默认压缩器。
+
+## 哪里出了问题？
+Vite 不包含 esbuild。当 `vite.build.cssMinify` 或 `vite.build.minify` 设为 `'esbuild'` 时，你必须在项目中手动安装 `esbuild` 包。
+
+也可以移除该选项，使用 Vite 默认的压缩器，它们不需要 esbuild。
+
+**另请参阅：**
+-  [Vite `build.cssMinify`](https://vite.dev/config/build-options#build-cssminify)
+-  [Vite `build.minify`](https://vite.dev/config/build-options#build-minify)

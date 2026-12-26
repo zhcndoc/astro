@@ -1,0 +1,274 @@
+---
+title: 路由缓存
+description: Astro 缓存入门。
+i18nReady: true
+---
+import Since from '~/components/Since.astro'
+import ReadMore from '~/components/ReadMore.astro'
+
+<p><Since v="7.0.0" /></p>
+
+Astro 提供了与平台无关的 API，用于缓存[按需渲染](/zh-cn/guides/on-demand-rendering/)的页面和端点的响应。根据配置的缓存提供程序，路由中设置的缓存指令会转换为相应的响应头或运行时行为。
+
+路由缓存基于标准的 [HTTP 缓存语义](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching)，包括 [`max-age`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#max-age) 和 [`stale-while-revalidate`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control#stale-while-revalidate)。它支持按标签和路径使缓存失效、在配置文件中定义路由规则，以及由适配器自动设置的可插拔缓存提供程序。
+
+## 配置缓存
+
+路由缓存需要缓存提供程序来决定运行时如何实现缓存。你可以使用[内置的内存缓存提供程序](/en/reference/cache-provider-reference/#built-in-memory-cache-provider)，也可以针对高级用例和特定运行时自行实现提供程序。
+
+要启用这项功能，请在 Astro 配置中设置[缓存提供程序](/en/reference/cache-provider-reference/)：
+
+```js title="astro.config.mjs" {6-8} "memoryCache"
+import { defineConfig, memoryCache } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({ mode: 'standalone' }),
+  cache: {
+    provider: memoryCache(),
+  },
+});
+```
+
+之后，你可以在 `.astro` 页面中使用 [`Astro.cache`](/en/reference/api-reference/#cache)（在服务端端点和中间件中则使用 `context.cache`）逐个请求控制缓存。你也可以在配置文件中使用 [`routeRules`](#route-rules) 以声明式方式为一组路由定义默认缓存设置。
+
+如果你部署到 Netlify、Vercel 或 Cloudflare，可以改用相应适配器提供的实验性 [CDN 缓存提供程序](#adapter-cache-providers)来替代内存缓存提供程序。
+
+<span id="adapter-cache-providers"></span>
+
+## 适配器的缓存提供程序
+
+Astro 为 Netlify、Vercel 和 Cloudflare 提供的官方适配器都包含实验性的 CDN 缓存提供程序，用于将缓存指令映射到平台原生的缓存响应头和失效 API。它们会将缓存指令推送到托管平台的边缘网络，无需在内存中存储响应。命中缓存时，CDN 会直接返回响应，无需调用服务端函数。
+
+在实验阶段，需要按下文所示手动启用这些提供程序。未来的版本将由适配器自动启用。
+
+每个提供程序都会自动使用请求路径为缓存响应打上标签，因此 [`cache.invalidate({ path })`](/en/reference/api-reference/#cacheinvalidate) 在只支持按标签清除缓存的平台上也能正常工作。
+
+### Netlify
+
+<p>
+
+<Since pkg="@astrojs/netlify" v="8.0.0" />
+</p>
+
+从 `@astrojs/netlify/cache` 导入 `cacheNetlify()`，并将其设为缓存提供程序：
+
+```js title="astro.config.mjs" ins={3, 7-9}
+import { defineConfig } from 'astro/config';
+import netlify from '@astrojs/netlify';
+import { cacheNetlify } from '@astrojs/netlify/cache';
+
+export default defineConfig({
+  adapter: netlify(),
+  cache: {
+    provider: cacheNetlify(),
+  },
+});
+```
+
+该提供程序会设置 `Netlify-CDN-Cache-Control` 和 `Netlify-Cache-Tag` 响应头。缓存的响应使用 Netlify 的[持久缓存](https://docs.netlify.com/platform/caching/#durable-directive)，因此可以在所有边缘节点间共享，减少函数调用次数。按标签和按路径使缓存失效的方式都受支持。
+
+### Vercel
+
+<p>
+
+<Since pkg="@astrojs/vercel" v="11.0.0" />
+</p>
+
+从 `@astrojs/vercel/cache` 导入 `cacheVercel()`，并将其设为缓存提供程序：
+
+```js title="astro.config.mjs" ins={3, 7-9}
+import { defineConfig } from 'astro/config';
+import vercel from '@astrojs/vercel';
+import { cacheVercel } from '@astrojs/vercel/cache';
+
+export default defineConfig({
+  adapter: vercel(),
+  cache: {
+    provider: cacheVercel(),
+  },
+});
+```
+
+该提供程序会设置 `Vercel-CDN-Cache-Control` 和 `Vercel-Cache-Tag` 响应头。它支持按标签和按路径使缓存失效。按标签触发的失效属于软失效，缓存响应会标记为过期，并通过 stale-while-revalidate 在后台重新验证。
+
+### Cloudflare
+
+<p>
+
+<Since pkg="@astrojs/cloudflare" v="14.0.0" />
+</p>
+
+从 `@astrojs/cloudflare/cache` 导入 `cacheCloudflare()`，并将其设为缓存提供程序：
+
+```js title="astro.config.mjs" ins={3, 7-9}
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+import { cacheCloudflare } from '@astrojs/cloudflare/cache';
+
+export default defineConfig({
+  adapter: cloudflare(),
+  cache: {
+    provider: cacheCloudflare(),
+  },
+});
+```
+
+该提供程序会设置 `Cloudflare-CDN-Cache-Control` 和 `Cache-Tag` 响应头。它支持按标签和按路径使缓存失效。
+
+使用 Cloudflare 缓存提供程序时，适配器会按默认设置启用 Cloudflare [Workers Cache](https://developers.cloudflare.com/workers/cache/)。如有需要，你可以[更改配置](https://developers.cloudflare.com/workers/cache/configuration/)，例如在部署新版网站时保留缓存。
+
+## 与缓存交互
+
+[`cache` 对象](/en/reference/api-reference/#cache)提供了设置缓存选项、使条目失效及检查当前缓存状态的方法。在 `.astro` 页面中可以通过 `Astro.cache` 访问该对象，在服务端端点和中间件中则可通过 `context.cache` 访问。
+
+<ReadMore>更多详情请参阅[缓存 API 参考](/en/reference/api-reference/#cache)。</ReadMore>
+
+### 检查是否启用了缓存
+
+只有在配置了缓存提供程序且网站运行在生产环境时，缓存才会生效。若只想在这种情况下运行缓存逻辑，请先检查 [`cache.enabled`](/en/reference/api-reference/#cacheenabled)。
+
+下面的示例仅在启用了缓存时获取产品的标签并缓存页面：
+
+```astro title="src/pages/products/[id].astro" "Astro.cache.enabled"
+---
+export const prerender = false; // Not needed in 'server' mode
+
+if (Astro.cache.enabled) {
+  const tags = await getProductTags(Astro.params.id);
+  Astro.cache.set({ maxAge: 3600, tags });
+}
+---
+```
+
+### 设置缓存选项
+
+调用 [`cache.set()`](/en/reference/api-reference/#cacheset) 并传入选项对象，为当前响应启用缓存。
+
+下面的示例将页面缓存 2 分钟，在重新验证期间继续提供过期内容 1 分钟，并为响应打上标签以便有针对性地使缓存失效：
+
+```astro title="src/pages/index.astro" {4-8}
+---
+export const prerender = false; // Not needed in 'server' mode
+
+Astro.cache.set({
+  maxAge: 120,
+  swr: 60,
+  tags: ['home'],
+});
+---
+
+<html><body>Cached page</body></html>
+```
+
+在服务端端点和中间件中使用 `context.cache`：
+
+```ts title="src/pages/api/data.ts" {4-7}
+export const prerender = false; // Not needed in 'server' mode
+
+export function GET(context) {
+  context.cache.set({
+    maxAge: 300,
+    tags: ['api', 'data'],
+  });
+  return Response.json({ ok: true });
+}
+```
+
+### 停用缓存
+
+调用 [`cache.set()`](/en/reference/api-reference/#cacheset) 并传入 `false`，即可明确指定某个请求不使用缓存。当匹配的[路由规则](#route-rules)本来会缓存该响应时，这种做法很有用：
+
+```astro title="src/pages/dashboard.astro"
+---
+export const prerender = false; // Not needed in 'server' mode
+
+if (isPersonalized) {
+  Astro.cache.set(false);
+}
+---
+```
+
+### 读取缓存状态
+
+可以通过 [`cache.options`](/en/reference/api-reference/#cacheoptions) 访问当前累积的缓存选项。这在调试或根据当前状态有条件地修改缓存行为时很有用：
+
+```ts title="src/pages/api/debug.ts"
+export const prerender = false; // Not needed in 'server' mode
+
+export function GET(context) {
+  const { maxAge, swr, tags } = context.cache.options;
+  /* ... */
+}
+```
+
+### 使缓存条目失效
+
+可以使用 [`cache.invalidate()`](/en/reference/api-reference/#cacheinvalidate) 按标签或路径清除缓存条目。当内容过期时，例如内容更新或用户执行操作之后，可以用这种方式通过编程清除缓存。
+
+下面的示例创建了一个 API 路由，用于按标签或路径使缓存失效：
+
+```ts title="src/pages/api/revalidate.ts"
+export const prerender = false; // Not needed in 'server' mode
+
+export async function POST(context) {
+  // Invalidate all entries tagged 'data'
+  await context.cache.invalidate({ tags: ['data'] });
+
+  // Invalidate a specific path
+  await context.cache.invalidate({ path: '/api/data' });
+
+  return Response.json({ purged: true });
+}
+```
+
+按标签使缓存失效时，只要缓存条目包含任一指定标签就会被移除。按路径使缓存失效时仅支持精确匹配（不支持 [glob](/en/guides/imports/#glob-patterns) 或通配符模式）。
+
+## 合并行为
+
+在同一个请求中多次调用 [`cache.set()`](/en/reference/api-reference/#cacheset) 时，结果会按以下规则合并：
+
+- **标量值**（`maxAge`、`swr`、`etag`）：以最后写入的值为准
+- **`lastModified`**：以最近的日期为准
+- **`tags`**：累积所有调用传入的标签
+
+中间件、布局、内容加载器和页面代码都可以独立提供缓存指令。
+
+## 开发模式下的行为
+
+开发模式下也能使用缓存 API，因此路由代码无需额外的条件判断，但实际上不会缓存任何内容。[`cache.enabled`](/en/reference/api-reference/#cacheenabled) 的值为 `false`，[`cache.set()`](/en/reference/api-reference/#cacheset) 和 [`cache.invalidate()`](/en/reference/api-reference/#cacheinvalidate) 均不执行任何操作。要在本地测试缓存，请先构建网站再进行预览。
+
+<span id="route-rules"></span>
+
+## 路由规则
+
+路由规则允许你在配置文件中以声明式方式定义一组路由的缓存行为，方便一次性为大量路由应用缓存。
+
+下面的示例为所有 API 路由启用 stale-while-revalidate，将产品页面的新鲜期设为 1 小时，并将博客文章缓存 5 分钟：
+
+```js title="astro.config.mjs" {9-13}
+import { defineConfig, memoryCache } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({ mode: 'standalone' }),
+  cache: {
+    provider: memoryCache(),
+  },
+  routeRules: {
+    '/api/[...path]': { swr: 600 },
+    '/products/[...slug]': { maxAge: 3600, tags: ['products'] },
+    '/blog/[...slug]': { maxAge: 300, swr: 60 },
+  },
+});
+```
+
+支持以下路由模式：
+
+- **静态路径**：`/about`、`/api/health`
+- **动态参数**：`/products/[id]`、`/blog/[slug]`
+- **剩余参数**：`/docs/[...path]`
+
+这些模式使用与 Astro [基于文件的路由](/en/guides/routing/#route-priority-order)相同的语法、匹配和优先级规则，因此更具体的模式优先。不支持 `*` 等 glob 通配符，请使用 `[...rest]` 参数匹配一组路由（例如，使用 `/api/[...path]` 匹配 `/api` 下的所有内容）。
+
+路由内的 [`cache.set()`](/en/reference/api-reference/#cacheset) 调用会与配置文件中的路由规则合并。路由代码可以覆盖或扩展配置中的默认值。例如，路由规则可以为所有产品页面设置默认的 `maxAge`，各个页面则可以按需调用 `cache.set()` 自定义或禁用缓存。

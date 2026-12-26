@@ -17,9 +17,10 @@ import ReadMore from '~/components/ReadMore.astro';
 
 ```astro title="src/components/CartButton.astro" {3}
 ---
-export const prerender = false; // Not needed with 'server' output
+export const prerender = false; // Not needed in 'server' mode
 const cart = await Astro.session?.get('cart');
 ---
+
 <a href="/checkout">🛒 {cart?.length ?? 0} items</a>
 ```
 
@@ -58,9 +59,9 @@ const cart = await Astro.session?.get('cart');
 
 ```astro title="src/components/CartButton.astro" "Astro.session"
 ---
-export const prerender = false; // 无需使用 'server' 输出
 const cart = await Astro.session?.get('cart');
 ---
+
 <a href="/checkout">🛒 {cart?.length ?? 0} items</a>
 ```
 
@@ -69,9 +70,13 @@ const cart = await Astro.session?.get('cart');
 在 API 端点中，会话对象在 `context` 对象中可用。例如，向购物车中添加一个商品：
 
 ```ts title="src/pages/api/addToCart.ts" "context.session"
+import type { APIContext } from "astro";
+
+export const prerender = false; // Not needed in 'server' mode
+
 export async function POST(context: APIContext) {
   const cart = await context.session?.get('cart') || [];
-	const data = await context.request.json<{ item: string }>();
+  const data = await context.request.json();
   if(!data?.item) {
     return new Response('Item is required', { status: 400 });
   }
@@ -85,7 +90,7 @@ export async function POST(context: APIContext) {
 
 在 action 中，会话对象在 `context` 对象中可用。例如，向购物车中添加一个商品：
 
-```ts title="src/actions/addToCart.ts" "context.session"
+```ts title="src/actions/index.ts" "context.session"
 import { defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
 
@@ -93,7 +98,7 @@ export const server = {
   addToCart: defineAction({
     input: z.object({ productId: z.string() }),
     handler: async (input, context) => {
-      const cart = await context.session?.get('cart');
+      const cart = await context.session?.get('cart') || [];
       cart.push(input.productId);
       await context.session?.set('cart', cart);
       return cart;

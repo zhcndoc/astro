@@ -1,0 +1,448 @@
+---
+title: 使用自定义字体
+sidebar:
+  label: 字体
+description: >-
+  想为 Astro 网站添加自定义字体？通过 Fontsource 使用 Google Fonts，或添加你喜欢的字体。
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+本指南将介绍如何在项目中添加 [Web 字体](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Text_styling/Web_fonts)，并在组件中使用它们。
+
+Astro 提供了统一的、[完全可定制](/en/reference/configuration-reference/#fonts)且类型安全的 API，让你能使用文件系统和各种字体提供商（如 Fontsource、Google）提供的字体。
+
+Web 字体会影响页面加载和渲染时的性能。该 API 会自动执行 [Web 字体优化](https://web.dev/learn/performance/optimize-web-fonts)，包括生成预加载链接、优化后备字体和提供合理的默认值，帮助网站保持良好性能。[查看常见用法示例](#examples)。
+
+字体 API 重视性能和隐私，会下载并缓存字体，再通过你的网站提供这些字体。这样可以避免将用户数据发送给第三方网站，还能确保所有访客都能访问同一套字体。
+
+<span id="configuring-custom-fonts"></span>
+
+## 配置自定义字体
+
+在 Astro 配置中使用 [`fonts` 选项](/en/reference/configuration-reference/#fonts)为项目注册自定义字体。
+
+对于每种要使用的字体，都必须指定其[名称](/en/reference/configuration-reference/#fontname)、[CSS 变量](/en/reference/configuration-reference/#fontcssvariable)和一个 Astro 字体提供程序。
+
+Astro [内置了对常用字体提供商的支持](/en/reference/font-provider-reference/#built-in-providers)，包括 Adobe、Bunny、Fontshare、Fontsource、Google、Google Icons 和 npm，也支持使用本地字体文件。你还可以[进一步自定义字体配置](#granular-font-configuration)，优化性能和访问体验。
+
+
+<span id="using-a-local-font-file"></span>
+
+### 使用本地字体文件
+
+本示例将演示如何使用字体文件 `DistantGalaxy.woff2` 添加自定义字体。
+
+<Steps>
+
+1. 将字体文件添加到 [`src/` 目录](/en/basics/project-structure/#src)中，例如 `src/assets/fonts/`。
+
+2. 在 Astro 配置文件中使用[本地字体提供程序](/en/reference/font-provider-reference/#local)创建新字体族，并指定要包含的变体：
+
+    ```js title="astro.config.mjs"
+    import { defineConfig, fontProviders } from "astro/config";
+
+    export default defineConfig({
+      fonts: [{
+        provider: fontProviders.local(),
+        name: "DistantGalaxy",
+        cssVariable: "--font-distant-galaxy",
+        options: {
+          variants: [{
+            src: ['./src/assets/fonts/DistantGalaxy.woff2'],
+            weight: 'normal',
+            style: 'normal'
+          }]
+        }
+      }]
+    });
+    ```
+3. 现在字体已配置好，可以将其[添加到页面头部](#applying-custom-fonts)，以便在项目中使用。
+
+</Steps>
+
+<span id="using-fontsource"></span>
+
+### 使用 Fontsource
+
+Astro 开箱即用地支持[多种字体提供程序](/en/reference/font-provider-reference/#built-in-providers)，包括 [Fontsource](https://fontsource.org/)，让你能够轻松使用 Google Fonts 和其他开源字体。
+
+以下示例使用 Fontsource 添加自定义字体支持，使用 Astro 其他内置字体提供程序（如 [Adobe](https://fonts.adobe.com/)、[Bunny](https://fonts.bunny.net/)）的步骤也类似。
+
+<Steps>
+
+1. 在 [Fontsource 字体目录](https://fontsource.org/)中找到想用的字体。本例使用 [Roboto](https://fontsource.org/fonts/roboto)。
+
+2. 在 Astro 配置文件中使用 [Fontsource 提供程序](/en/reference/font-provider-reference/#fontsource)创建新字体族：
+
+    ```js title="astro.config.mjs"
+    import { defineConfig, fontProviders } from "astro/config";
+
+    export default defineConfig({
+      fonts: [{
+        provider: fontProviders.fontsource(),
+        name: "Roboto",
+        cssVariable: "--font-roboto",
+      }]
+    });
+    ```
+3. 现在字体已配置好，可以将其[添加到页面头部](#applying-custom-fonts)，以便在项目中使用。
+
+</Steps>
+
+<span id="applying-custom-fonts"></span>
+
+## 应用自定义字体
+
+[配置好字体](#configuring-custom-fonts)后，必须通过一个用于标识该字体的 CSS 变量将其添加到页面头部。然后就可以在定义页面样式时使用这个变量。
+
+<Steps>
+
+1. 在页面头部导入并添加 [`<Font />`](/en/reference/modules/astro-assets/#font-) 组件，传入必需的 `cssVariable` 属性。通常在专门的 `Head.astro` 组件中完成这一步，也可以直接在[布局](/zh-cn/basics/layouts/)组件中完成：
+
+    ```astro title="src/layouts/Layout.astro" ins={2,7}
+    ---
+    import { Font } from "astro:assets";
+    ---
+
+    <html>
+      <head>
+        <Font cssVariable="--font-distant-galaxy" />
+      </head>
+      <body>
+        <slot />
+      </body>
+    </html>
+    ```
+
+2. 现在，在使用该布局渲染的所有页面中，包括布局组件本身，你都可以用字体的 `cssVariable` 定义样式，从而应用自定义字体。
+
+    在以下示例中，`<h1>` 标题会应用自定义字体，段落 `<p>` 则不会。
+
+    ```astro title="src/pages/example.astro" ins={10-12}
+    ---
+    import Layout from "../layouts/Layout.astro";
+    ---
+    <Layout>
+      <h1>In a galaxy far, far away...</h1>
+
+      <p>Custom fonts make my headings much cooler!</p>
+
+      <style>
+      h1 {
+        font-family: var(--font-distant-galaxy);
+      }
+      </style>
+    </Layout>
+    ```
+
+</Steps>
+
+## 预加载字体
+
+请谨慎使用字体预加载。它可能会阻塞其他重要资源的加载，或者下载当前页面不需要的字体。建议只预加载显示首屏可见内容所必需的字体。
+
+要预加载字体，请向相应的 `<Font />` 组件传递 [`preload` 属性](/en/reference/modules/astro-assets/#preload)。如果一种字体对应多个文件，你还可以通过传入数组来指定预加载哪些文件。
+
+```astro title="src/layouts/Layout.astro" {7}
+---
+import { Font } from "astro:assets";
+---
+
+<html>
+  <head>
+    <Font cssVariable="--font-distant-galaxy" preload />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+```
+
+## 在 Tailwind 中注册字体
+
+如果使用 [Tailwind](/en/guides/styling/#tailwind) 编写样式，就不需要通过 CSS 的 `font-family` 属性应用样式。
+
+你需要在[配置自定义字体](#configuring-custom-fonts)并[将其添加到页面头部](#applying-custom-fonts)之后，更新 Tailwind 配置来注册字体：
+
+    <Tabs>
+
+    <TabItem label="Tailwind CSS 4.0">
+
+    ```css title="src/styles/global.css" ins={4} ins="inline"
+    @import "tailwindcss";
+
+    @theme inline {
+      --font-sans: var(--font-roboto);
+    }
+    ```
+
+    </TabItem>
+
+    <TabItem label="Tailwind CSS 3.0">
+
+    ```js title="tailwind.config.mjs" ins={6-8}
+    /** @type {import("tailwindcss").Config} */
+    export default {
+      content: ["./src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}"],
+      theme: {
+        extend: {},
+        fontFamily: {
+          sans: ["var(--font-roboto)"]
+        }
+      },
+      plugins: []
+    };
+    ```
+
+    </TabItem>
+
+    </Tabs>
+
+更多信息请参阅 [Tailwind 关于添加自定义字体族的文档](https://tailwindcss.com/docs/font-family#using-a-custom-value)。
+
+## 使用可变字体
+
+要在项目中使用[可变字体](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Fonts/Variable_fonts)，请在提供程序的配置中指定可用的字重范围，无需逐个指定字重。
+
+<Tabs>
+<TabItem label="本地提供程序">
+
+[使用本地字体文件](#using-a-local-font-file)时，可以将[变体的 `weight` 属性](/en/reference/font-provider-reference/#weight)设为与字体可用字重范围完全一致的字符串，表明这是可变字体。
+
+下面的示例将 Inter 配置为本地可变字体，并指定可用的字重范围：
+
+```js title="astro.config.mjs" {11}
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    provider: fontProviders.local(),
+    name: "Inter",
+    cssVariable: "--font-inter",
+    options: {
+      variants: [
+        {
+          weight: "100 900",
+          style: "normal",
+          src: ["./src/assets/fonts/InterVariable.woff2"],
+        },
+      ],
+    },
+  }]
+});
+```
+
+</TabItem>
+<TabItem label="其他提供程序">
+
+使用支持可变字体的[其他提供程序（如 Fontsource）](#using-fontsource)时，可以为 [`weights` 属性](/en/reference/configuration-reference/#fontweights)设置一个数组，在其中包含字体可用的确切字重范围，从而请求可变版本的字体。
+
+下面的示例从 [Fontsource 下载 Fira Code](https://fontsource.org/fonts/fira-code) 的可变字体版本，并指定可用的字重范围：
+
+```js title="astro.config.mjs" {9}
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    cssVariable: "--font-fira-code",
+    name: "Fira Code",
+    provider: fontProviders.fontsource(),
+    styles: ["normal"],
+    weights: ["300 700"],
+  }]
+});
+```
+
+</TabItem>
+</Tabs>
+
+## 自定义后备字体
+
+当主字体尚未加载、缺少某些字符或因其他原因无法加载时，浏览器会使用后备字体。如果后备字体与主字体差别很大，页面在加载过程中可能发生布局偏移。
+
+为避免这一问题，如果[定义的最后一个后备字体](/en/reference/configuration-reference/#fontfallbacks)是[通用字体族](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-family#generic-name)，Astro 会自动尝试据此生成经过优化的后备字体。默认使用 `sans-serif`，但外观可能与你希望使用的主字体不匹配。你可以在字体配置中调整它：
+
+```mjs title="astro.config.mjs" {8}
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    provider: fontProviders.fontsource(),
+    name: "Cousine",
+    cssVariable: "--font-cousine",
+    fallbacks: ["monospace"]
+  }]
+});
+```
+
+还可以在字体配置中将 [`font.optimizedFallbacks`](/en/reference/configuration-reference/#fontoptimizedfallbacks) 设为 `false`，关闭默认优化。此时 Astro 会直接使用配置中指定的后备字体，不做其他自动处理。
+
+## 通过编程方式访问字体数据
+
+Astro 提供了以编程方式访问数据的底层 API：
+
+- 通过 [`fontData`](/en/reference/modules/astro-assets/#fontdata) 对象访问字体族数据
+- 通过 [`experimental_getFontFileURL()`](/en/reference/modules/astro-assets/#experimental_getfontfileurl) 函数获取字体文件 URL。
+
+这在需要直接访问字体文件的高级用例中很有用，例如在[端点](/zh-cn/guides/endpoints/)中用 [Satori](https://github.com/vercel/satori) 生成 OpenGraph 图像。
+
+`fontData` 对象可以访问 Astro 为项目下载的所有字体文件及其元数据。这意味着你需要自行筛选字体文件，找到所需的文件，并在解析 URL 后获取数据。
+
+下面的示例在静态文件端点中生成一张 OpenGraph 图像，假设你[只配置了一种字体及其格式](/en/reference/configuration-reference/#fontformats)，且使用的[格式受 Satori 支持](https://github.com/vercel/satori?tab=readme-ov-file#fonts)：
+
+```tsx title="src/pages/og.png.ts" {2,14-15} "fontData[\"--font-roboto\"]"
+import type { APIRoute } from "astro";
+import { fontData, experimental_getFontFileURL } from "astro:assets";
+import satori from "satori";
+import { html } from "satori-html";
+import sharp from "sharp";
+
+export const GET: APIRoute = async (context) => {
+  const fontPath = fontData["--font-roboto"][0]?.src[0]?.url;
+
+  if (fontPath === undefined) {
+    throw new Error("Cannot find the font path.");
+  }
+
+  const url = experimental_getFontFileURL(fontPath, context.url);
+  const data = await fetch(url).then((res) => res.arrayBuffer());
+
+  const svg = await satori(
+    html`<div style="color: black;">hello, world</div>`,
+    {
+      width: 600,
+      height: 400,
+      fonts: [
+        {
+          name: "Roboto",
+          data,
+          weight: 400,
+          style: "normal",
+        },
+      ],
+    },
+  );
+
+  const pngBuffer = await sharp(Buffer.from(svg)) // requires `@types/node` in your dependencies for type safety
+    .resize(600, 400)
+    .png()
+    .toBuffer();
+
+  return new Response(new Uint8Array(pngBuffer), {
+    headers: {
+      "Content-Type": "image/png",
+    },
+  });
+};
+```
+
+<span id="granular-font-configuration"></span>
+
+## 精细配置字体
+
+字体族由字重、样式等多种属性组合定义（例如 `weights: [500, 600]` 和 `styles: ["normal", "italic"]`），但你可能只想下载其中的特定组合。
+
+为了更精确地控制下载哪些字体文件，可以用不同的组合多次指定同一种字体（即 `cssVariable`、`name` 和 `provider` 属性相同）。Astro 会合并结果，仅下载所需文件。例如，可以下载字重为 `500` 和 `600` 的常规字体，同时只下载字重为 `500` 的斜体字体：
+
+```js title="astro.config.mjs"
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [
+    {
+      name: "Roboto",
+      cssVariable: "--roboto",
+      provider: fontProviders.google(),
+      weights: [500, 600],
+      styles: ["normal"]
+    },
+    {
+      name: "Roboto",
+      cssVariable: "--roboto",
+      provider: fontProviders.google(),
+      weights: [500],
+      styles: ["italic"]
+    }
+  ]
+});
+```
+
+## 缓存
+
+字体 API 的缓存机制兼顾了开发时的便利性和生产环境中的效率。构建期间，字体文件会复制到输出目录 `_astro/fonts`，以利用静态资源的 HTTP 缓存（通常为一年）。
+
+要在开发环境中清除缓存，请移除 `.astro/fonts` 目录。要清除构建缓存，请移除 `node_modules/.astro/fonts` 目录。
+
+<span id="examples"></span>
+
+## 示例
+
+Astro 的字体功能建立在灵活的配置选项之上。实际项目中的字体配置可能与简化的示例有所不同，因此下面提供了多种生产环境中的字体配置示例。
+
+```js title="astro.config.mjs"
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [
+    {
+      name: "Roboto",
+      cssVariable: "--font-roboto",
+      provider: fontProviders.google(),
+      // Default included:
+      // weights: [400] ,
+      // styles: ["normal", "italic"],
+      // subsets: ["latin"],
+      // fallbacks: ["sans-serif"], 
+      // formats: ["woff2"],
+    },
+    {
+      name: "Inter",
+      cssVariable: "--font-inter",
+      provider: fontProviders.fontsource(),
+      // Specify weights that are actually used
+      weights: [400, 500, 600, 700],
+      // Specify styles that are actually used
+      styles: ["normal"],
+      // Download only font files for these character subsets
+      subsets: ["latin", "cyrillic"],
+      // Download more font formats
+      formats: ["woff2", "woff"],
+    },
+    {
+      name: "JetBrains Mono",
+      cssVariable: "--font-jetbrains-mono",
+      provider: fontProviders.fontsource(),
+      // Download only font files for these character subsets
+      subsets: ["latin", "latin-ext"],
+      // Use a fallback font family matching the intended appearance
+      fallbacks: ["monospace"],
+    },
+    {
+      name: "Poppins",
+      cssVariable: "--font-poppins",
+      provider: fontProviders.local(),
+      options: {
+        // Weight and style are not specified so Astro
+        // will try to infer them for each variant
+        variants: [
+          {
+            src: [
+              "./src/assets/fonts/Poppins-regular.woff2",
+              "./src/assets/fonts/Poppins-regular.woff",
+            ]
+          },
+          {
+            src: [
+              "./src/assets/fonts/Poppins-bold.woff2",
+              "./src/assets/fonts/Poppins-bold.woff",
+            ]
+          },
+        ]
+      }
+    }
+  ],
+});
+```

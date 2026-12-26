@@ -1,0 +1,11 @@
+---
+title: Attempted to render an entry read without its content.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/runtime/src/internal/core/errors/errors-data.ts
+---
+
+> **错误消息示例：**<br/>
+读取集合 `docs` 中的条目 `intro` 时使用了 `{ content: false }`，因此无法渲染它。
+
+## 哪里出了问题？
+使用 `{ content: false }` 读取的条目不包含渲染所需的内容。请先在不设置此选项的情况下读取条目，例如使用 `getEntry()`，再将它传给 `render()`。

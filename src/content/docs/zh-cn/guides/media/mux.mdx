@@ -1,0 +1,387 @@
+---
+title: Mux 与 Astro
+description: 使用 Mux 为你的 Astro 项目添加高性能视频
+sidebar:
+  label: Mux
+type: media
+logo: mux
+stub: true
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+[Mux](https://www.mux.com?utm_campaign=21819274-Astro&utm_source=astro-docs) 是一项托管式媒体服务，为各种规模的企业提供视频流基础设施和性能分析。
+
+当你用 Mux 存储和托管视频内容时，可以使用两个原生 Astro 视频组件。[Mux Player](#mux-player) 能够直接将 Mux 视频添加到 Astro 项目中，[Mux Uploader](#mux-uploader) 可以从你的网站上传视频到 Mux。这些组件与 [Mux Data](https://www.mux.com/docs/guides/data?utm_campaign=21819274-Astro&utm_source=astro-docs) 无缝集成，便于跟踪视频互动情况和性能。
+
+你也可以通过 [Mux Node SDK](#mux-node-sdk) 与内容交互。
+
+:::tip
+访问 [Mux 的 Astro 视频专题页](https://www.mux.com/video-for/astro?utm_campaign=21819274-Astro&utm_source=astro-docs)，了解视频嵌入、存储、流式传输和自定义等功能！
+:::
+
+## 在 Astro 中使用 Mux
+
+Mux 的 API 和 Web 组件可以在 Astro 中为 Web 压缩并优化视频和视频流，根据网络状况调整视频质量，同时集成字幕、缩略图和数据分析等额外功能。[Mux Node SDK](https://www.mux.com/docs/integrations/mux-node-sdk?utm_campaign=21819274-Astro&utm_source=astro-docs) 同时支持 Mux Data 和 Mux Video API。
+
+## 前置条件
+
+- 一个现有的 Astro 项目。部分功能可能还需要安装支持[服务端按需渲染](/zh-cn/guides/on-demand-rendering/)的适配器。
+- 一个 Mux 账户。如果你还没有账户，可以在[注册 Mux](https://dashboard.mux.com/login?utm_campaign=21819274-Astro&utm_source=astro-docs) 时使用优惠码 `ASTRO` 获得 50 美元的额度。
+
+## Mux Player
+
+在 Astro 中，你可以将功能齐全的 [Mux Player](https://www.mux.com/docs/guides/mux-player-web?utm_campaign=21819274-Astro&utm_source=astro-docs) 作为原生 Astro 组件，用于经过优化的响应式视频播放和直播。
+
+Mux Player 提供根据视频播放器尺寸和流类型调整的响应式界面、自动生成的缩略图预览和封面图，以及现代视频播放器功能（例如全屏、画中画、Chromecast 和 AirPlay）。
+
+```astro title="src/components/MyMuxVideoPlayer.astro"
+---
+import { MuxPlayer } from "@mux/mux-player-astro";
+---
+<MuxPlayer
+  playbackId="DS00Spx1CV902MCtPj5WknGlR102V5HFkDe"
+  metadata={{ video_title: 'My Astro Video' }}
+/>
+
+```
+
+Mux Player 内置对 Mux Data 分析的支持。部署的网站上有访客观看视频后，控制面板就会自动显示访客互动和视频质量指标。
+
+### 安装
+
+使用你喜欢的包管理器安装 Astro 版 Mux Player：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-player-astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-player-astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-player-astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+还可以在 Astro 项目中以以下形式使用 Mux Player：
+- Web 组件（来自 `@mux/mux-player` 的 `<mux-player>`）
+- React 组件（来自 `@mux/mux-player-react` 的 `<MuxPlayer />`）
+- HTML 网页嵌入（`<iframe>`）
+
+### 播放 Mux 上的视频
+
+像使用其他 Astro 组件一样，直接在 `.astro` 文件中导入并使用原生的 `<MuxPlayer />` Astro 组件。
+
+你需要获取媒体资源的 `playbackId`，它可以在 Mux 控制面板中找到，也可以[通过资源的 `ASSET_ID` 获取](#retrieve-asset-data)。
+
+用于[控制 Mux 网页播放器的其他选项](https://www.mux.com/docs/guides/player-api-reference/?utm_campaign=21819274-Astro&utm_source=astro-docs)（如隐藏或显示控件、设置元素样式、禁用 Cookie）均为可选项：
+
+```astro title="src/components/StarlightVideo.astro"
+---
+import { MuxPlayer } from "@mux/mux-player-astro";
+---
+
+<MuxPlayer
+  playbackId="FOTbeIxKeMPzyhrob722wytaTGI02Y3zbV00NeFQbTbK00"
+  metadata={{
+    video_title: 'Starlight by Astro',
+  }}
+  style={{
+    display: 'block',
+    aspectRatio: '16/9',
+    backgroundColor: '#000',
+    margin: '1rem 0 2rem',
+  }}
+  primaryColor="#f2ec3a"
+  secondaryColor="#0caa09"
+  accentColor="#6e1e99"
+  defaultShowRemainingTime={true}
+/>
+```
+
+如果 `playbackId` 对应的是直播流而非预录的点播视频，Mux Player 还允许你进一步自定义播放器，例如选择是否启用 [DVR 模式](https://www.mux.com/docs/guides/stream-recordings-of-live-streams#dvr-mode-vs-non-dvr-mode?utm_campaign=21819274-Astro&utm_source=astro-docs)。
+
+```astro title="src/components/StarlightVideo.astro"
+---
+import { MuxPlayer } from "@mux/mux-player-astro";
+---
+
+<MuxPlayer
+  playbackId="FOTbeIxKeMPzyhrob722wytaTGI02Y3zbV00NeFQbTbK00"
+  metadata={{
+    video_title: "Starlight stream with Astro",
+  }}
+  streamType="live"
+/>
+```
+
+每个直播流都会被录制并作为视频资源保存在 Mux 上，供日后点播。
+
+## Mux 视频元素
+
+[Mux 视频元素](https://www.mux.com/docs/guides/play-your-videos#mux-video-element?utm_campaign=21819274-Astro&utm_source=astro-docs)可以直接替换 HTML5 的 `<video>` 元素，为浏览器提供 HLS 播放支持，同时自动配置 Mux Data 来显示访客和性能指标。在不需要 [Mux Player](#mux-player) 的全部功能时，可以使用此元素。
+
+要使用 `<mux-video>` Web 组件，先用你喜欢的包管理器安装 `mux-video`：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-video
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-video
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-video
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+然后即可在 `.astro` 文件的 `<script>` 标签中导入并渲染该 Web 组件。
+
+你需要获取视频资源的 `playback-id`，它可以在 Mux 控制面板中找到，也可以[通过资源的 `ASSET_ID` 获取](#retrieve-asset-data)。
+
+HTML5 `<video>` 元素的所有属性（例如 `poster`、`controls` 和 `muted`）都可使用，还支持额外的 Mux 视频播放器控件（例如提供元数据、控制分辨率、禁用 Cookie）：
+
+```astro title="src/components/StarlightVideo.astro"
+<script>import '@mux/mux-video'</script>
+
+<mux-video
+  playback-id="FOTbeIxKeMPzyhrob722wytaTGI02Y3zbV00NeFQbTbK00"
+  metadata-video-title="Starlight by Astro"
+  controls
+  disable-tracking
+></mux-video>
+```
+
+## Mux Node SDK
+
+[Mux Node SDK](https://www.mux.com/docs/integrations/mux-node-sdk?utm_campaign=21819274-Astro&utm_source=astro-docs) 支持从服务端的 TypeScript 或 JavaScript 以经过身份验证的方式访问 Mux REST API。这样，你就可以在 `.astro` 文件的组件脚本中与 Mux 资源和数据交互。
+
+Mux Player 和 Mux Video 组件无需身份验证即可凭 `playbackId` 播放任何可公开访问的视频。若要通过 Node SDK 连接托管在 Mux 上的数据，则需要 [Mux API 访问令牌](#mux-environment-api-access)。
+
+### 安装
+
+使用你喜欢的包管理器安装 Mux Node SDK：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+<span id="mux-environment-api-access"></span>
+
+### 访问 Mux 环境的 API
+
+API 令牌与特定的 Mux 环境关联，每个环境都相当于存放视频及相关数据的容器。注册 Mux 时会自动创建一个环境。如果你还创建了其他环境，请确保在生成令牌之前选中了正确的环境。然后你就可以[获取 ID 和 SECRET 令牌](https://www.mux.com/docs/core/stream-video-files#1-get-an-api-access-token)并将它们提供给 Node SDK。你可以将这些令牌作为环境变量存储在 `.env` 文件中，传递给 Astro 组件。
+
+这样就可以创建 Mux Node SDK 实例，用于获取视频信息、创建新资源、访问指标和实时性能数据等：
+
+```astro title="src/components/StarlightVideo.astro"
+---
+import Mux from "@mux/mux-node";
+
+const mux = new Mux ({
+  tokenId: import.meta.env.MUX_TOKEN_ID,
+  tokenSecret: import.meta.env.MUX_TOKEN_SECRET,
+})
+---
+```
+
+<ReadMore>详细了解如何在 Astro 项目中使用[环境变量](/zh-cn/guides/environment-variables/)，包括为 Mux 凭据创建[类型安全的模式](/en/guides/environment-variables/#type-safe-environment-variables)。</ReadMore>
+
+<span id="retrieve-asset-data"></span>
+
+### 获取资源数据
+
+若要获取视频信息并在 Astro 项目中使用，请将视频的 `ASSET_ID`（可在 Mux 控制面板中找到）提供给 `retrieve()` 辅助函数。这样你就能将视频标题或时长等值传递给 Mux 组件和 HTML 模板：
+
+```astro title="src/components/StarlightVideo.astro"
+---
+import Mux from "@mux/mux-node";
+import { MuxPlayer } from "@mux/mux-player-astro";
+
+const mux = new Mux({
+  tokenId: import.meta.env.MUX_TOKEN_ID,
+  tokenSecret: import.meta.env.MUX_TOKEN_SECRET,
+})
+
+const ASSET_ID = "E01irAaN8c6dk1010153uC2mzst7RVbAdJJWtHECAHFvDo";
+const asset = await mux.video.assets.retrieve(ASSET_ID);
+
+const playbackId = asset.playback_ids?.find((id)=> id.policy=== "public")?.id;
+const videoTitle = asset?.meta?.title;
+const createdAt = Number(asset?.created_at);
+const duration = Number(asset?.duration)
+
+const date = new Date(createdAt * 1000).toDateString()
+const time = new Date(Math.round(duration) * 1000).toISOString().substring(14, 19)
+---
+<h1>My Video Page</h1>
+<p>Title: {videoTitle}</p>
+<p>Upload Date: {date}</p>
+<p>Length: {time}</p>
+
+<MuxPlayer 
+  playbackId={playbackId}
+  metadata={{video_title: videoTitle}}
+/>
+```
+
+请在 [Mux Asset API 文档](https://www.mux.com/docs/api-reference/video/assets?utm_campaign=21819274-Astro&utm_source=astro-docs)中查看资源的所有属性。
+
+
+## Mux Uploader
+
+[Mux Uploader](https://www.mux.com/docs/guides/mux-uploader?utm_campaign=21819274-Astro&utm_source=astro-docs) 是适用于 Astro 网站的功能齐全、可自定义的视频上传界面。通过原生的 Astro `<MuxUploader />` 组件，你可以在 Web 应用中实现视频上传功能。
+
+Mux Uploader 支持手动选择文件、拖放上传，也可以选择暂停和恢复上传等。
+
+### 安装
+
+使用你喜欢的包管理器安装 Astro 版 Mux Uploader：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-uploader-astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-uploader-astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-uploader-astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### 上传视频到 Mux
+
+上传视频之前，请确保已配置 [Mux API 访问令牌](#mux-environment-api-access)。准备就绪后，即可使用 Mux Node SDK 中的 `create()` 函数开始新的视频上传：
+
+```astro title="src/components/VideoUploader.astro"
+---
+import Layout from '../layouts/Layout.astro';
+import Mux from "@mux/mux-node";
+import { MuxUploader } from "@mux/mux-uploader-astro";
+
+const mux = new Mux({
+  tokenId: import.meta.env.MUX_TOKEN_ID,
+  tokenSecret: import.meta.env.MUX_TOKEN_SECRET
+});
+
+const upload = await mux.video.uploads.create({
+  new_asset_settings: {
+    playback_policy: ['public'],
+    video_quality: 'basic'
+  },
+  cors_origin: '*',
+});
+---
+<Layout title="Upload a video to Mux">
+  <MuxUploader endpoint={upload.url} />
+</Layout>
+```
+
+### 自定义上传器
+
+你可以通过额外的组件属性自定义 `<MuxUploader />` 的功能和外观。除了设置元素样式，还可以控制是否允许暂停下载、设置文件大小上限等选项。
+
+```astro title="src/components/VideoUploader.astro"
+---
+import { MuxUploader } from '@mux/mux-uploader-astro';
+---
+
+<MuxUploader
+  endpoint="https://my-authenticated-url/storage?your-url-params"
+  pausable
+  maxFileSize={1000000000}
+  chunkSize={8192}
+  style={{
+    '--progress-bar-fill-color': '#7e22ce',
+    '--button-background-color': '#f0f0f0',
+  }}
+/>
+```
+
+更多选项请参阅 [Mux Uploader 自定义指南](https://www.mux.com/docs/guides/uploader-web-customize-look-and-feel?utm_campaign=21819274-Astro&utm_source=astro-docs)。
+
+### 处理上传事件
+
+Mux Uploader 提供功能丰富的动态界面，会根据媒体上传的当前状态变化。上传器会响应用户驱动的事件（如选择文件、出错后重试），也会响应状态驱动的事件（如正在上传、上传成功）。
+
+你可以通过[客户端脚本](/zh-cn/guides/client-side-scripts/)在 Astro 组件中监听并处理这些事件。还可以使用 `MuxUploaderElement` 类型。
+
+```astro title="src/components/VideoUploader.astro"
+---
+import { MuxUploader } from '@mux/mux-uploader-astro';
+---
+
+<MuxUploader
+  id="my-uploader"
+  endpoint="https://my-authenticated-url/storage?your-url-params"
+  pausable
+/>
+
+<script>
+  import type { MuxUploaderElement } from '@mux/mux-uploader-astro';
+  
+  const uploader = document.getElementById('my-uploader') as MuxUploaderElement;
+  
+  uploader.addEventListener('uploadstart', (event) => {
+    console.log('Upload started!', event.detail);
+  });
+  
+  uploader.addEventListener('success', (event) => {
+    console.log('Upload successful!', event.detail);
+  });
+  
+  uploader.addEventListener('uploaderror', (event) => {
+    console.error('Upload error!', event.detail);
+  });
+  
+  uploader.addEventListener('progress', (event) => {
+    console.log('Upload progress: ', event.detail);
+  });
+</script>
+```
+
+## 官方资源
+
+有关完整的 API 和 Webhook 参考、使用指南，以及与 CMS 集成、构建自定义视频工作流等其他主题的信息，请参阅：
+
+- [Mux 官方 Astro 文档](https://www.mux.com/docs/integrations/astro?utm_campaign=21819274-Astro&utm_source=astro-docs)
+- [`@mux/mux-player-astro` API 参考](https://github.com/muxinc/elements/blob/main/packages/mux-player-astro/README.md)
+- [`@mux/mux-uploader-astro` API 参考](https://github.com/muxinc/elements/blob/main/packages/mux-uploader-astro/REFERENCE.md)
+- [使用 Mux 和 Astro 构建视频上传器（YouTube）](https://www.youtube.com/watch?v=aaL1k5FsWfE)
+- [Astro 上传器和播放器代码示例（GitHub）](https://github.com/muxinc/examples/tree/main/astro-uploader-and-player)

@@ -20,8 +20,8 @@ import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 
 在我们的 [Cloudflare 部署指南](/zh-cn/guides/deploy/cloudflare/) 中学习如何部署你的 Astro 网站。
 
-:::tip[更新到 Astro 6?]
-Astro 6 需要将次适配器更新到 v13。 关于重大变更和迁移指南，请参阅 [针对 Astro 6 的 Cloudflare 适配器升级说明。](#升级到-v13-和-astro-6)
+:::tip[准备升级到 v15？]
+使用 Cloudflare 适配器 v15 需要将 Astro 升级到 v7.4.0 并迁移配置。有关破坏性变更和迁移指导，请参阅 [Cloudflare 适配器 v15 升级说明](#upgrading-to-v15-and-astro-740)。
 :::
 
 ## 为什么选择 Cloudflare？
@@ -57,22 +57,25 @@ Astro 包含了一个 `astro add` 命令，用于自动设置官方集成。如�
 
 <Steps>
 
-1. 使用适合你的包管理器将  `@astrojs/cloudflare` 适配器安装到你的项目依赖中
+1. 使用你喜欢的包管理器将 `@astrojs/cloudflare` 适配器和 Cloudflare CLI 添加到项目依赖中。
 
     <PackageManagerTabs>
       <Fragment slot="npm">
       ```sh
       npm install @astrojs/cloudflare
+      npm install --save-dev cf
       ```
       </Fragment>
       <Fragment slot="pnpm">
       ```sh
       pnpm add @astrojs/cloudflare
+      pnpm add --save-dev cf
       ```
       </Fragment>
       <Fragment slot="yarn">
       ```sh
       yarn add @astrojs/cloudflare
+      yarn add --dev cf
       ```
       </Fragment>
     </PackageManagerTabs>
@@ -87,14 +90,20 @@ Astro 包含了一个 `astro add` 命令，用于自动设置官方集成。如�
      adapter: cloudflare(),
    });
    ```
-3. Astro 会自动生成默认配置，使用 package.json 中的 name 字段或目录名作为 Worker 名称。如果你需要自定义设置，可以手动创建 [Worker 配置文件](https://developers.cloudflare.com/workers/wrangler/configuration/)。以下示例声明了 KV 绑定：
+3. Astro 会自动生成默认配置，使用 package.json 中的 name 字段或文件夹名作为 Worker 名称。如果需要自定义设置，可以创建 [Cloudflare 配置文件](https://developers.cloudflare.com/cf/projects/cloudflare-config/)。这个示例声明了 Cloudflare KV 绑定：
 
-   ```jsonc title="wrangler.jsonc"
-   {
-     "name": "my-astro-app",
-     // 在此添加你的绑定
-     // "kv_namespaces": [{ "binding": "MY_KV", "id": "<namespace_id>" }]
-   }
+   ```ts title="cloudflare.config.ts"
+   import { bindings, defineConfig } from 'cf/config';
+
+   export default defineConfig({
+     worker: {
+       name: 'my-astro-app',
+       compatibilityDate: '2026-09-23',
+       env: {
+         MY_KV: bindings.kv(),
+       },
+     },
+   });
    ```
 </Steps>
 
@@ -103,7 +112,6 @@ Astro 包含了一个 `astro add` 命令，用于自动设置官方集成。如�
 Cloudflare 适配器使用来自 [`@cloudflare/vite-plugin`](https://developers.cloudflare.com/workers/vite-plugin/) 的以下选项
 
 - `auxiliaryWorkers`
-- `configPath`
 - `inspectorPort`
 - `persistState`
 - `remoteBindings`
@@ -166,7 +174,7 @@ export default defineConfig({
 <Since v="12.4.0" pkg="@astrojs/cloudflare" />
 </p>
 
-设置用于会话存储的 KV 绑定的名称。默认情况下，KV 命名空间会在你部署时自动配置，并命名为 `SESSION`。你可以通过在 wrangler 配置中手动设置绑定来更改此名称。有关更多信息，请参阅[会话](#会话)部分。
+设置用于会话存储的 KV 绑定名称。默认情况下，KV 命名空间会在部署时自动创建，名称为 `SESSION`。你可以在 Cloudflare 配置中手动设置绑定来更改名称。更多信息请参见[会话](#sessions)。
 
 ```js title="astro.config.mjs" "MY_SESSION_BINDING"
 export default defineConfig({
@@ -176,14 +184,18 @@ export default defineConfig({
 });
 ```
 
-```jsonc title="wrangler.jsonc"
-{
-  "kv_namespaces": [
-    {
-      "binding": "MY_SESSION_BINDING",
-    }
-  ]
-}
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'my-astro-app',
+    compatibilityDate: '2026-09-23',
+    env: {
+      MY_SESSION_BINDING: bindings.kv(),
+    },
+  },
+});
 ```
 
 ### `imagesBindingName`
@@ -193,7 +205,7 @@ export default defineConfig({
 **预设值：** `IMAGES`
 </p>
 
-当 [imageService](#imageservice) 设置为 `cloudflare-binding` 时所使用的 Images 绑定的名称。默认情况下，该绑定会在你部署时自动配置，并命名为 `IMAGES`。你可以通过在 wrangler 配置中手动设置绑定来更改它：
+设置 [`imageService`](#imageservice) 为 `cloudflare-binding` 时使用的 Images 绑定名称。默认情况下，部署时会自动创建名为 `IMAGES` 的绑定。你可以在 Cloudflare 配置中手动设置绑定来更改名称：
 
 ```js title="astro.config.mjs" "MY_IMAGES"
 export default defineConfig({
@@ -204,12 +216,18 @@ export default defineConfig({
 });
 ```
 
-```jsonc title="wrangler.jsonc"
-{
-  "images": {
-    "binding": "MY_IMAGES"
-  }
-}
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'my-astro-app',
+    compatibilityDate: '2026-09-23',
+    env: {
+      MY_IMAGES: bindings.images(),
+    },
+  },
+});
 ```
 
 ### `prerenderEnvironment`
@@ -243,24 +261,30 @@ Cloudflare 运行时让你能够使用环境变量，Cloudflare 资源绑定以�
 
 ### 环境变量与绑定
 
-环境变量和绑定要在 `wrangler.jsonc` 配置文件中进行定义。
+在 `cloudflare.config.ts` 配置文件中定义环境变量和绑定。
 
-不要在 `wrangler.jsonc` 的[环境变量](https://developers.cloudflare.com/workers/configuration/environment-variables/#add-environment-variables-via-wrangler)中储存敏感信息。
+在 [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config) 中定义不存储敏感信息的环境变量：
 
-```jsonc title="wrangler.jsonc"
-{
-  "vars": {
-    "MY_VARIABLE": "test",
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'my-astro-app',
+    compatibilityDate: '2026-09-23',
+    env: {
+      MY_VARIABLE: bindings.text('test'),
+    },
   },
-}
+});
 ```
  
-[Secrets](https://developers.cloudflare.com/workers/configuration/secrets/) 是特殊类型的环境变量。它能让你为 Worker 添加加密的文本值。它们需要以不同的方式定义，以确保在设置完成后，不会在 Wrangler 或 Cloudflare 仪表板中明文可见。
+[密钥](https://developers.cloudflare.com/cf/projects/config-explorer/#config-reference-bindings-bindings-secret-default)是一种特殊的环境变量，可将加密的文本值关联到 Worker。它们需要用不同的方式定义，以确保设置后无法在 `cf` 或 Cloudflare 控制面板中查看。
 
-要定义 `secrets`，请通过 [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) 而不是在 Wrangler 配置文件中添加：
+要定义 `secrets`，请通过 [`cf` CLI](https://developers.cloudflare.com/cf/projects/) 添加，避免将其写入 Cloudflare 配置文件：
 
 ```bash
-npx wrangler secret put <KEY>
+npx cf deploy --secrets-file .secrets
 ```
 
 如果要为本地开发设置 `secret`，请在 Astro 项目的根目录中添加 `.dev.vars` 文件：
@@ -286,7 +310,7 @@ const myKVNamespace = env.MY_KV;
 import { MY_VARIABLE } from 'astro:env/server';
 ```
 
-请在 Cloudflare 文档中查看[所有支持的绑定](https://developers.cloudflare.com/workers/wrangler/api/#supported-bindings)。
+请参阅 `cf` 文档中[所有受支持的绑定列表](https://developers.cloudflare.com/cf/projects/config-explorer/)。
 
 ### `cf` 对象
 
@@ -313,25 +337,9 @@ cfContext.waitUntil(someAsyncOperation());
 
 ### 类型定义
 
-`wrangler` 提供了一个 [`types`](https://developers.cloudflare.com/workers/wrangler/commands/#types) 命令来为你的绑定生成 TypeScript 类型。这让你无需手动定义类型即可为环境添加类型。
+`cf` 提供 [`types`](https://developers.cloudflare.com/cf/projects/#generate-types) 命令，为绑定生成 TypeScript 类型。开发和构建时会自动生成类型。
 
-每次更改配置文件（例如 `wrangler.jsonc`, `.dev.vars` ）时，请运行 `wrangler types`。
-
-:::note
-以下示例展示了一个脚本配置，用于在其他命令之前自动运行 `wrangler types`：
-```json title="package.json"
-{
-  "scripts": {
-    "dev": "wrangler types && astro dev",
-    "start": "wrangler types && astro dev",
-    "build": "wrangler types && astro check && astro build",
-    "preview": "wrangler types && astro preview",
-    "astro": "astro"
-  }
-}
-```
-
-:::
+需要在开发和构建之外生成类型时，请运行 `cf workers types`。
 
 ## Cloudflare 平台
 
@@ -351,11 +359,13 @@ Astro 构建出的资源都都使用哈希值命名，因此可以为它们设�
 
 静态资源的路由基于构建目录（如 ./dist）中的文件结构。如果未找到匹配项，则会回退到 Worker 进行按需渲染。更多信息，请参阅 [Cloudflare Workers 进行静态资源路由](https://developers.cloudflare.com/workers/static-assets/routing/)。
 
+<span id="sessions"></span>
+
 ## 会话
 
 Astro 的[会话 API](/zh-cn/guides/sessions/) 让你可以轻松地在多个请求之间存储用户数据。这可用于用户数据与偏好设置，购物车以及身份验证凭据等场景。与 Cookie 存储不同，会话数据没有大小限制，并且可以在不同设备上恢复。
 
-使用 Cloudflare 适配器时，Astro 会自动为会话存储配置 [Workers KV](https://developers.cloudflare.com/kv/)。Wrangler 可以在你部署时[自动配置](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning) KV 命名空间，因此无需手动设置。或者，你也可以在 `wrangler.jsonc` 文件中手动定义 KV 绑定，并使用 [`sessionKVBindingName`](#sessionkvbindingname) 适配器选项来设置自定义绑定名称。
+使用 Cloudflare 适配器时，Astro 会自动配置 [Workers KV](https://developers.cloudflare.com/kv/) 来存储会话。部署时 `cf` 可以[自动创建](https://developers.cloudflare.com/cf/projects/#deploy) KV 命名空间，无需手动设置。你也可以在 `cloudflare.config.ts` 文件中手动定义 KV 绑定，并使用适配器的 [`sessionKVBindingName`](#sessionkvbindingname) 选项设置自定义绑定名称。
 
 ```astro title="src/components/CartButton.astro"
 ---
@@ -402,36 +412,13 @@ export async function GET(context) {
 
 While this example is trivial, Wasm can be used to accelerate computationally intensive operations which do not involve significant I/O such as embedding an image processing library, or embedding a small pre-indexed database for search over a read-only dataset.
 
-## Node.js 兼容性
-
-Cloudflare Workers 通过 `nodejs_compat` 兼容性标志支持大多数 Node.js 运行时 API。这包括常用的模块，如 `node:buffer`，`node:crypto`，`node:path` 等。有关支持的 [Node.js API的完整列表](https://developers.cloudflare.com/workers/runtime-apis/nodejs)，请参阅 Cloudflare 文档。
-
-要启用 Node.js 兼容性，请在你的 Wrangler 配置中添加 `nodejs_compat` 标志：
-
-```jsonc title="wrangler.jsonc"
-{
-  "compatibility_flags": ["nodejs_compat"],
-}
-```
-
-然后在你的服务端代码中使用 `node:*` 导入：
-
-```js title="src/pages/api/endpoint.js"
-export const prerender = false; // 在 'server' 模式中不需要  
-import { Buffer } from 'node:buffer';
-```
-
-对于 Workers 运行时尚未支持的 Node.js API，Wrangler 可以注入 polyfills（需要 `nodejs_compat` 以及兼容性日期为 2024 年 9 月 23 日或之后）。
-
-<ReadMore>有关支持的 API 完整列表和配置详情，请参阅 [Cloudflare 关于 Node.js 兼容性的文档](https://developers.cloudflare.com/workers/runtime-apis/nodejs/)。</ReadMore>
-
 ## 本地预览
 
 使用 `astro build` 构建项目后，可以使用 `astro preview` 在本地测试你的 Cloudflare Workers 应用。该预览会使用 Cloudflare 的 `workerd` 运行时，其运行行为与生产环境高度一致，
 
 ### 有意义的错误信息
 
-默认情况下，在 Wrangler 中运行应用时发生的错误会被压缩。为了更好地调试，请在 `astro.config.mjs` 中添加 `vite.build.minify = false`：
+默认情况下，在 `cf` 中运行应用时产生的错误信息会被压缩。为了便于调试，请在 `astro.config.mjs` 中添加 `vite.build.minify = false`：
 
 ```js title="astro.config.mjs" ins={3-7}
 export default defineConfig({
@@ -450,7 +437,7 @@ export default defineConfig({
 
 Cloudflare 适配器提供了配套处理器，可为你的[高级路由管道](/zh-cn/guides/routing/)应用 Cloudflare 特定的设置。这些处理器负责配置会话 KV 绑定注入，通过 `ASSETS` 绑定提供静态资源服务，`Astro.locals.cfContext`，来自 `cf-connecting-ip` 请求头的客户端地址，`waitUntil` 以及预渲染错误页面的获取。
 
-你可以在 Cloudflare 上通过 `src/fetch.ts` 直接使用 [`astro/fetch`](/zh-cn/reference/modules/astro-fetch/) 和 [`astro/hono`](/zh-cn/reference/modules/astro-hono/) API。适配器的默认入口点会自动为你处理 Cloudflare 特定的设置。当你已经有一个[自定义 Worker 入口点](https://developers.cloudflare.com/workers/wrangler/configuration/#inheritable-keys)（`src/worker.ts`）时如果需要导出一个 Durable Object，并且希望直接从该文件中使用高级路由 API，这些配套处理器就能派上用场。
+你可以在 Cloudflare 上通过 `src/fetch.ts` 直接使用 [`astro/fetch`](/zh-cn/reference/modules/astro-fetch/) 和 [`astro/hono`](/zh-cn/reference/modules/astro-hono/) API。适配器的默认入口点会自动为你处理 Cloudflare 特定的设置。当你已经有一个[自定义 Worker 入口点](https://developers.cloudflare.com/cf/projects/cloudflare-config/#create-the-minimum-configuration)（`src/worker.ts`）时如果需要导出一个 Durable Object，并且希望直接从该文件中使用高级路由 API，这些配套处理器就能派上用场。
 
 在你的 Worker 入口点中使用这些处理器时，它们会替代适配器默认处理器的功能，因此不应同时使用两者。请将 Cloudflare 处理器放在其他 Astro 处理器之前，以确保绑定和 locals 在管道的其余部分可用。
 
@@ -482,7 +469,7 @@ export default {
 
 ```ts title="src/worker.ts"
 import { Hono } from 'hono';
-import { actions, middleware, pages, i18n } from 'astro/hono';
+import { actions, middleware, i18n, pages } from 'astro/hono';
 import { cf } from '@astrojs/cloudflare/hono';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -490,11 +477,109 @@ const app = new Hono<{ Bindings: Env }>();
 app.use(cf());
 app.use(actions());
 app.use(middleware());
-app.use(pages());
 app.use(i18n());
+app.use(pages());
 
 export default app;
 ```
+
+请最后挂载 `pages()`。它始终直接返回响应，不会调用 `next()`，因此挂载在它之后的任何处理程序（如 `i18n()`）都不会运行。
+
+<ReadMore>有关[处理程序顺序](/en/reference/modules/astro-hono/#handler-order)的更多信息，请参阅 `astro/hono` 参考。</ReadMore>
+
+<span id="upgrading-to-v15-and-astro-740"></span>
+
+## 升级到 v15 和 Astro 7.4.0
+
+
+Cloudflare 改进了开发体验，现在要求使用 Astro v7.4 和 `@astrojs/cloudflare` v15（或更高版本）。CLI 和配置现在都依赖新的 `cf` 包。
+
+有关如何升级项目的更多信息，请参阅 [Cloudflare 文档中的迁移 Wrangler 项目](https://developers.cloudflare.com/cf/wrangler/migrate/)。
+
+### 已移除：Wrangler 配置文件和 CLI
+
+新版本的适配器不再使用 `wrangler`，改用新的 `cf` CLI。
+
+将 `wrangler` 替换为 `cf`，并更新 Astro 和 Cloudflare 适配器：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+    ```shell
+    npm uninstall wrangler
+    npm install cf astro@v7.4.0 @astrojs/cloudflare@beta
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+    ```shell
+    pnpm uninstall wrangler
+    pnpm add cf astro@v7.4.0 @astrojs/cloudflare@beta
+    ```
+  </Fragment>
+  <Fragment slot="yarn">
+    ```shell
+    yarn uninstall wrangler
+    yarn add cf astro@v7.4.0 @astrojs/cloudflare@beta
+    ```
+  </Fragment>
+</PackageManagerTabs>
+
+将 Wrangler 配置迁移到新的 `cloudflare.config.ts`：
+
+```ts title="cloudflare.config.ts" ins="cf/config" ins="bindings" ins="defineConfig"
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'my-astro-app',
+    compatibilityDate: '2026-09-23',
+    env: {
+      MY_KV: bindings.kv(),
+    },
+  },
+});
+```
+
+### 已移除：适配器的 `configPaths` 选项
+
+Cloudflare 不再支持自定义配置路径，适配器的 `configPath` 选项也已移除。现在始终从项目根目录下的 `cloudflare.config.ts` 文件加载配置。
+
+如果你之前配置了自定义 `configPath`，请从 Astro 配置文件中移除该选项：
+
+```js title="astro.config.mjs" del={6}
+import cloudflare from '@astrojs/cloudflare';
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  adapter: cloudflare({
+    configPaths: "./custom-config.json"
+  })
+});
+```
+
+### 已更改：最低兼容日期
+
+为确保与新版适配器尽可能兼容，请更新配置，将兼容日期设置为 `2026-08-04` 或之后的日期：
+
+```ts title="cloudflare.config.ts" del={6} ins={7}
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'my-astro-app',
+    compatibilityDate: '2024-09-23',
+    compatibilityDate: '2026-09-23',
+    env: {
+      MY_KV: bindings.kv(),
+    },
+  },
+});
+```
+
+### 已更改：Node.js 兼容性
+
+Cloudflare Workers 现在默认支持大部分 Node.js 运行时 API，包括 `node:buffer`、`node:crypto`、`node:path` 等常用模块。
+
+若要了解如何禁用此支持或查看支持的 API 列表，请参阅 [Cloudflare 关于 Node.js 兼容性的文档](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#nodejs-compatibility-flag)。
 
 ## 升级到 v13 和 Astro 6
 

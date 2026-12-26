@@ -44,7 +44,7 @@ const avatarURL = await getUserAvatar(userSession);
 
 ## 服务器群岛回退内容
 
-当在组件上使用 `server：defer` 属性来延迟其渲染时，你可以在默认的载入内容中插入包含 `"fallback"` 的 "slot"。
+在组件上使用 `server:defer` 指令延迟渲染时，你可以通过内置的具名插槽 `"fallback"` 插入默认的加载内容。
 
 你的回退内容最初将在页面加载时与页面的其余部分一起渲染，并在可用时替换为组件的内容。
 
@@ -91,15 +91,20 @@ import GenericAvatar from '../components/GenericAvatar.astro';
 
 在大多数情况下，你的服务器岛屿组件可以通过 [传递 props](/zh-cn/basics/astro-components/#组件参数) 来获取有关渲染它的页面的信息，就像在普通组件中一样。
 
-但是，服务器群岛是在页面请求之外的、自己的隔离上下文中运行的。服务器岛屿组件中的 `Astro.url` 和 `Astro.request.url` 都会返回一个结构看起来像 `/_server-islands/Avatar` 的 URL，而不是浏览器中当前页面的 URL。此外，如果你正在预渲染页面，你将无法访问 query 参数等信息，以便其作为 props 传递。
+不过，服务端岛屿在独立于页面请求的隔离上下文中运行。服务端岛屿组件中的 `Astro.url` 和 `Astro.request.url` 返回的 URL 都基于 [`serverIslands.routePrefix`](/en/reference/configuration-reference/#serverislandsrouteprefix) 构造（例如 `/_server-islands/Avatar`），与浏览器中当前页面的 URL 不同。此外，如果页面是预渲染的，你将无法获取查询参数等信息并将它们作为 props 传递。
 
 要从页面的 URL 访问信息，你可以检查 [Referer](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Referer) 标头，其中将会包含：在浏览器中加载该岛屿的页面的地址：
 
-```astro
+```astro title="src/components/Avatar.astro"
 ---
-const referer = Astro.request.headers.get('Referer');
+const referer = Astro.request.headers.get("Referer");
+
+if (!referer) {
+  throw new Error("Referer header is missing");
+}
+
 const url = new URL(referer);
-const productId = url.searchParams.get('product');
+const userId = url.searchParams.get("user");
 ---
 ```
 

@@ -67,10 +67,10 @@ import { ClientRouter } from "astro:transitions";
 
 Astro 会自动为在旧页面和新页面中找到的相应元素并分配一个共享的唯一`view-transition-name`。这对匹配的元素是通过元素的类型和其在 DOM 中的位置推断出来的。
 
-在你的 `.astro` 组件的页面元素上使用可选的 `transition:*` 指令，以更精确地控制导航期间的页面过渡行为。
+在 `.astro` 组件的页面元素上使用可选的 `transition:*` 指令，更精确地控制导航期间的页面过渡行为。
 
 - `transition:name`：允许你覆盖 Astro 的默认元素匹配方式，为一对 DOM 元素 [指定过渡动画名称](#命名过渡动画)。
-- `transition:animate`：在用新元素替换旧元素时，允许你通过指定动画类型来覆盖 Astro 的默认动画效果。可以使用 Astro 的 [内置动画指令](#内置动画指令) 或 [创建自定义动画](#自定义动画)。
+- `transition:animate`：通过指定动画类型，在用新元素替换旧元素时覆盖 Astro 的默认动画。可以使用 Astro 的[内置动画](#built-in-animations)，也可以[创建自定义过渡动画](#customizing-animations)。
 - `transition:persist`: 允许你覆盖 Astro 的默认行为。不同于在导航到另一个页面时用将替换旧元素为新元素的方式，该行为则是在导航到另一个页面时 [保留组件和 HTML 元素的状态](#维持状态)。
 
 ### 命名过渡动画
@@ -104,7 +104,7 @@ Astro 会自动为在旧页面和新页面中找到的相应元素并分配一�
 </video>
 ```
 
-你也可以将指令放在一个 [Astro 群岛](/zh-cn/concepts/islands/) 上（即带有 [`client:` 指令](/zh-cn/reference/directives-reference/#客户端指令) 的 UI 框架组件）。如果该组件存在于下一个页面上，旧页面上的岛屿与其**当前状态**将继续显示，而不是用新页上的岛屿替换它。
+你也可以将该指令放在[客户端岛屿](/en/concepts/islands/#client-islands)上（即带有 [`client:` 指令](/zh-cn/reference/directives-reference/#客户端指令)的 UI 框架组件）。如果下一个页面中存在该组件，则旧页面的岛屿将**保留当前状态**继续显示，不会被新页面的岛屿替换。
 
 在下面的示例中，当在包含具有 `transition:persist` 属性的 `<Counter />` 组件的页面之间来回导航时，组件内部状态的计数不会重置。
 
@@ -154,7 +154,11 @@ Astro 会自动为在旧页面和新页面中找到的相应元素并分配一�
 
 除了 `transition:persist` 之外，你也可以使用 `transition:persist-props` 覆盖这种行为。添加这个指令将会保持岛屿现有的 props（不使用新值重新渲染）并维持其现有状态。
 
-### 内置动画指令
+<span id="built-in-animations"></span>
+
+<span id="内置动画指令"></span>
+
+### 内置动画
 
 Astro 提供了一些内置的动画选项，用于覆盖默认的 `fade` 过渡动画。在单个元素上添加 `transition:animate` 指令，以自定义特定过渡的行为。
 
@@ -187,6 +191,8 @@ import CommonHead from "../components/CommonHead.astro";
   </body>
 </html>
 ```
+
+<span id="customizing-animations"></span>
 
 ### 自定义动画
 
@@ -460,7 +466,7 @@ import { ClientRouter } from "astro:transitions";
 
 ## 回退控制
 
-`<ClientRouter />` 路由器在支持视图过渡动画的浏览器（如 Chromium 浏览器）中表现最佳，但也包含了对其他浏览器的默认回退支持。即使当浏览器不支持视图过渡动画 API 时，Astro 的客户端路由仍然可以使用其中一个回退选项提供来浏览器导航。
+`<ClientRouter />` 路由器在支持 View Transition API 的浏览器中效果最佳，同时也为其他浏览器提供默认回退支持。即使浏览器不支持 View Transition API，Astro 的客户端路由器仍可使用其中一种回退方案实现浏览器内导航。
 
 根据浏览器的支持情况，你可能需要在元素上明确的设置 `name` 或者 `animate`、[`transition` 指令](#过渡动画指令) 以便在所有浏览器中获得相近的动画体验。
 
@@ -573,7 +579,7 @@ document.addEventListener("astro:page-load", () => {
 <script is:inline data-astro-rerun>...</script>
 ```
 
-为了确保脚本在客户端导航期间每次加载页面时都能运行，它应该由一个[生命周期事件](#生命周期事件)执行。例如，`DOMContentLoaded` 的事件监听器可以被 [`astro:page-load`](/zh-cn/guides/view-transitions/#astropage-load) 生命周期事件替换。
+为了确保脚本在客户端导航期间每次加载页面时都能运行，它应该由一个[生命周期事件](#生命周期事件)执行。例如，`DOMContentLoaded` 的事件监听器可以被 [`astro:page-load`](#astropage-load) 生命周期事件替换。
 
 如果你有在内联脚本中设置了全局状态的代码，那么这个状态需要考虑到脚本可能会被执行多次的情况。在你的 `<script>` 标签中检查全局状态，并在可能的情况下有条件地执行你的代码。这是因为 `window` 对象是被保留的。
 
@@ -615,7 +621,7 @@ Astro 的视图过渡动画 API 生命周期事件顺序如下：
 
 - 在加载开始之前做一些事情，例如显示加载指示器。
 - 更改加载内容，例如从模板中加载而不是从外部 URL 加载。
-- 在加载时更改 `direction`（通常为 `forward` 或 `backward`）以进行自定义动画。
+- 为自定义动画更改导航的 `direction`（通常为 `forward` 或 `back`）。
 
 以下示例展示了如何在内容加载前使用 `astro:before-preparation` 事件加载一个加载指示器，并在加载完成后立即停止它。请注意，以这种方式使用 [`loader`](/zh-cn/reference/modules/astro-transitions/#loader) 回调允许异步执行代码。
 
@@ -770,4 +776,4 @@ document.addEventListener("astro:after-swap", () =>
 
 ### `prefers-reduced-motion`
 
-Astro 的 `<ClientRouter />` 组件包含一个 CSS 媒体查询，当检测到 [`prefers-reduced-motion`](https://developer.mozilla.org/zh-CN/docs/Web/CSS/@media/prefers-reduced-motion) 设置时，禁用所有视图过渡动画，包括回退动画。相反，浏览器将不使用动画，简单直接的切换 DOM 元素。
+Astro 的 `<ClientRouter />` 组件包含一个 CSS 媒体查询，当检测到 [`prefers-reduced-motion`](https://developer.mozilla.org/zh-CN/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion) 设置时，禁用所有视图过渡动画，包括回退动画。相反，浏览器将不使用动画，简单直接的切换 DOM 元素。

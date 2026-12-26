@@ -14,13 +14,12 @@ import { Steps } from '@astrojs/starlight/components';
 
 ## 前期准备
 
-- 一个安装了[服务器适配器](/zh-cn/guides/on-demand-rendering/#服务器适配器)的项目
+- 一个安装了支持[按需渲染](/zh-cn/guides/on-demand-rendering/)的适配器的 Astro 项目。
 
 ## 操作步骤
 
 <Steps>
 1. 创建一个包含表单和处理代码的 `.astro` 页面。例如，你可以添加一个注册页面（registration page）:
-
 
     ```astro title="src/pages/register.astro"
     ---
@@ -53,7 +52,7 @@ import { Steps } from '@astrojs/starlight/components';
     </form>
     ```
 
-3. 使用[校验属性](https://developer.mozilla.org/zh-CN/docs/Learn/Forms/Form_validation#使用内置表单数据校验)提供基本的客户端校验功能，即使 JavaScript 被禁用这也能正常工作。
+3. 使用[验证属性](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation#using_built-in_form_validation)提供基本的客户端验证，即使禁用 JavaScript 也能生效。
 
     在这个例子中，
     -	`required` 属性可以阻止在字段为空时提交表单；
@@ -154,12 +153,12 @@ import { Steps } from '@astrojs/starlight/components';
     
     也可以通过将错误信息存储在一个 `errors` 对象中，并在模板中访问该对象，将错误消息发送回客户端。
 
-    ```astro title="src/pages/register.astro" ins={7, 14-24, 43, 48, 53}
+    ```astro title="src/pages/register.astro" ins={2-3, 7, 14-29, 43, 48, 53}
     ---
-    export const prerender = false; // 在 'server' 模式下，无需添加该行
-  
-    import { isRegistered, registerUser } from "../../data/users"
-    import { isValidEmail } from "../../utils/isValidEmail";
+    import { isRegistered, registerUser } from "../data/users";
+    import { isValidEmail } from "../utils/isValidEmail";
+
+    export const prerender = false; // Not needed in 'server' mode
 
     const errors = { username: "", email: "", password: "" };
     if (Astro.request.method === "POST") {
@@ -179,7 +178,7 @@ import { Steps } from '@astrojs/starlight/components';
         if (typeof password !== "string" || password.length < 6) {
           errors.password += "Password must be at least 6 characters. ";
         }
-        const hasErrors = Object.values(errors).some(msg => msg)
+        const hasErrors = Object.values(errors).some(msg => msg);
         if (!hasErrors) {
           await registerUser({name, email, password});
           return Astro.redirect("/login");
@@ -195,7 +194,7 @@ import { Steps } from '@astrojs/starlight/components';
     <form method="POST">
       <label>
         Username:
-        <input type="text" name="username" />
+        <input type="text" name="username" required />
       </label>
       {errors.username && <p>{errors.username}</p>}
       <label>
@@ -208,7 +207,7 @@ import { Steps } from '@astrojs/starlight/components';
         <input type="password" name="password" required minlength="6" />
       </label>
       {errors.password && <p>{errors.password}</p>}
-      <button>Register</button>
+      <button>Submit</button>
     </form>
 
     ```

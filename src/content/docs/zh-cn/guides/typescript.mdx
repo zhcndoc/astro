@@ -84,7 +84,7 @@ Astro 中包含三个可扩展的 `tsconfig.json` 模板：`base`、`strict` 和
 
 ### UI 框架
 
-如果你的项目使用了 [UI 框架](/zh-cn/guides/framework-components/)，则可能需要根据框架的不同进行额外的设置。请参阅你使用的框架的文档中关于 TypeScript 的相关文档以获取更多信息。（[Vue](https://cn.vuejs.org/guide/typescript/overview.html)、[React](https://react-typescript-cheatsheet.netlify.app/docs/basic/setup)、[Preact](https://preactjs.com/guide/v10/typescript)、[Solid](https://docs.solidjs.com/configuration/typescript)、[Svelte](https://svelte.dev/docs/svelte/typescript)）
+如果你的项目使用了 [UI 框架](/zh-cn/guides/framework-components/)，则可能需要根据框架的不同进行额外的设置。请参阅你使用的框架的文档中关于 TypeScript 的相关文档以获取更多信息。（[Vue](https://cn.vuejs.org/guide/typescript/overview.html)、[React](https://react-typescript-cheatsheet.netlify.app/docs/basic/setup)、[Preact](https://preactjs.com/guide/v10/typescript)、[Solid](https://docs.solidjs.com/guides/typescript)、[Svelte](https://svelte.dev/docs/svelte/typescript)）
 
 ## 类型导入
 
@@ -211,6 +211,8 @@ declare namespace App {
 ```
 
 `.d.ts` 文件是一种 [环境模块](https://www.typescriptlang.org/docs/handbook/modules/reference.html#ambient-modules) 声明。虽然它的语法与 ES 模块类似，但这些文件不允许顶层导入/导出。如果 TypeScript 遇到一个 `.d.ts` 文件，它将被视为 [模块增强](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#module-augmentation)，这将破坏你的全局类型。
+
+<span id="component-props"></span>
 
 ## 组件参数
 
@@ -366,7 +368,7 @@ import ReadMore from '~/components/ReadMore.astro'
 
 在同一个项目中使用多个 JSX 框架时可能会出现问题，因为每个框架在 `tsconfig.json` 中的不同需求有时会相互冲突。
 
-**解决方案**：根据你最常用的框架，将 [`jsxImportSource` 这一设置项](https://www.typescriptlang.org/tsconfig#jsxImportSource)设置为 `react`（默认）、`preact` 或 `solid-js`。然后，在来自不同框架的任何冲突文件中使用[编译指示（pragma comment）](https://www.typescriptlang.org/docs/handbook/jsx.html#configuring-jsx)进行注释。
+**解决方案**：根据最常用的框架，将 [`jsxImportSource` 设置](https://www.typescriptlang.org/tsconfig#jsxImportSource)设为 `react`（默认值）、`preact` 或 `@solidjs/web`。然后在使用其他框架且发生冲突的文件里加入[编译指示注释](https://www.typescriptlang.org/docs/handbook/jsx.html#configuring-jsx)。
 
 对于默认设置 `jsxImportSource: react`，你可以使用：
 
@@ -375,5 +377,5 @@ import ReadMore from '~/components/ReadMore.astro'
 /** @jsxImportSource preact */
 
 // For Solid
-/** @jsxImportSource solid-js */
+/** @jsxImportSource @solidjs/web */
 ```

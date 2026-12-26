@@ -1,0 +1,205 @@
+---
+title: '@astrojs/image-napi API 参考'
+sidebar:
+  label: '@astrojs/image-napi'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+---
+import ReadMore from '~/components/ReadMore.astro';
+
+`@astrojs/image-napi` 包提供了由 [`@napi-rs/image`](https://image.napi.rs) 驱动的图像服务，后者是一个用 Rust 编写的图像处理库。此服务可替代 Astro 默认的 Sharp 图像服务。
+
+配置方式请参见图像指南中的[配置 `@astrojs/image-napi`](/en/guides/images/#configure-astrojsimage-napi)。
+
+## 从 `@astrojs/image-napi` 导入
+
+以下辅助函数可从 `@astrojs/image-napi` 导入：
+
+```ts
+import {
+  napiImageService,
+  ChromaSubsampling,
+  CompressionType,
+  FastResizeFilter,
+  FilterType,
+} from "@astrojs/image-napi";
+```
+
+### `napiImageService()`
+
+<p>
+
+**类型：** <code>(config?: <a href="#options">NapiImageServiceConfig</a>) => ImageServiceConfig</code>
+</p>
+
+为 `@astrojs/image-napi` 图像服务创建配置。请将其传给 Astro 配置中的 [`image.service`](/en/reference/configuration-reference/#imageservice) 选项：
+
+```js title="astro.config.mjs" {2,5}
+import { defineConfig } from "astro/config";
+import { napiImageService } from "@astrojs/image-napi";
+
+export default defineConfig({
+  image: { service: napiImageService() },
+});
+```
+
+<span id="options"></span>
+
+#### 选项
+
+<p>
+
+**类型：** `NapiImageServiceConfig`
+</p>
+
+可以使用以下选项为所有图像配置默认设置。在单张图像上通过 `<Image />`、`<Picture />` 或 `getImage()` 设置的 [`quality`](/en/reference/modules/astro-assets/#quality) 仍然优先。
+
+##### `options.limitInputPixels`
+
+<p>
+
+**类型：** `number | false`<br />
+**默认值：** `16383 * 16383`
+</p>
+
+该服务能处理的源图像最大尺寸，以像素数表示。如果图像超过这个限制，Astro 会抛出错误。
+
+设为 `false` 即可处理任意尺寸的图像。
+
+##### `options.filter`
+
+<p>
+
+**类型：** `FastResizeFilter`<br />
+**默认值：** `FastResizeFilter.Lanczos3`
+</p>
+
+调整图像尺寸时使用的滤镜。可选滤镜包括 `Box`、`Bilinear`、`Hamming`、`CatmullRom`、`Mitchell` 和 `Lanczos3`。
+
+```js title="astro.config.mjs" {2,6}
+import { defineConfig } from "astro/config";
+import { napiImageService, FastResizeFilter } from "@astrojs/image-napi";
+
+export default defineConfig({
+  image: {
+    service: napiImageService({ filter: FastResizeFilter.Mitchell }),
+  },
+});
+```
+
+##### `options.jpeg`
+
+<p>
+
+**类型：** `{ quality?: number }`<br />
+**默认值：** `{ quality: 80 }`
+</p>
+
+JPEG 图像的默认设置。`quality` 的取值范围为 0 到 100。
+
+##### `options.webp`
+
+<p>
+
+**类型：** `{ quality?: number; lossless?: boolean }`<br />
+**默认值：** `{ quality: 80 }`
+</p>
+
+WebP 图像的默认设置。`quality` 的取值范围为 0 到 100。
+
+设置 `lossless: true` 可对 WebP 图像进行无损编码。无损图像会忽略 `quality`，包括为单张图像设置的 `quality`。
+
+##### `options.avif`
+
+<p>
+
+**类型：** `{ quality?: number; alphaQuality?: number; speed?: number; threads?: number; chromaSubsampling?: ChromaSubsampling }`<br />
+**默认值：** `{ quality: 50 }`
+</p>
+
+AVIF 图像的默认设置。Astro 会设置默认的 `quality`，其他省略的属性则使用 [`@napi-rs/image` 的默认值](https://image.napi.rs/docs/api#avifconfig)。
+
+- `quality`：图像质量，范围为 0 到 100。
+- `alphaQuality`：图像透明部分的质量，范围为 0 到 100。
+- `speed`：编码速度，范围为 1（最慢，文件最小）到 10（最快）。
+- `threads`：每张图像编码时使用的线程数。设为 `0` 可使用所有可用的核心。
+- `chromaSubsampling`：要保留的颜色细节程度，可选 `ChromaSubsampling.Yuv444`（完整的颜色细节）、`Yuv422`、`Yuv420` 或 `Yuv400`（灰度）。
+
+```js title="astro.config.mjs" {2,7-11}
+import { defineConfig } from "astro/config";
+import { napiImageService, ChromaSubsampling } from "@astrojs/image-napi";
+
+export default defineConfig({
+  image: {
+    service: napiImageService({
+      avif: {
+        quality: 60,
+        speed: 6,
+        chromaSubsampling: ChromaSubsampling.Yuv420,
+      },
+    }),
+  },
+});
+```
+
+##### `options.png`
+
+<p>
+
+**类型：** `{ compressionType?: CompressionType; filterType?: FilterType }`<br />
+**默认值：** `{}`
+</p>
+
+PNG 图像的默认设置。省略的属性使用 [`@napi-rs/image` 的默认值](https://image.napi.rs/docs/api#pngencodeoptions)。
+
+- `compressionType`：可选 `CompressionType.Default`、`Fast` 或 `Best`。
+- `filterType`：可选 `FilterType.NoFilter`、`Sub`、`Up`、`Avg`、`Paeth` 或 `Adaptive`。
+
+PNG 图像始终采用无损编码，因此会忽略 `quality`。
+
+### `ChromaSubsampling`
+
+<p>
+
+**类型：** `enum`
+</p>
+
+[`options.avif.chromaSubsampling`](#optionsavif) 接受的色度子采样模式。有关枚举值的更多信息，请参阅 [`@napi-rs/image` 文档](https://image.napi.rs/docs/api#chromasubsampling)。
+
+### `CompressionType`
+
+<p>
+
+**类型：** `enum`
+</p>
+
+[`options.png.compressionType`](#optionspng) 接受的 PNG 压缩级别。有关枚举值的更多信息，请参阅 [`@napi-rs/image` 文档](https://image.napi.rs/docs/api#compressiontype)。
+
+### `FastResizeFilter`
+
+<p>
+
+**类型：** `enum`
+</p>
+
+[`options.filter`](#optionsfilter) 接受的尺寸调整滤镜。有关枚举值的更多信息，请参阅 [`@napi-rs/image` 文档](https://image.napi.rs/docs/api#fastresizefilter)。
+
+### `FilterType`
+
+<p>
+
+**类型：** `enum`
+</p>
+
+[`options.png.filterType`](#optionspng) 接受的 PNG 滤镜类型。有关枚举值的更多信息，请参阅 [`@napi-rs/image` 文档](https://image.napi.rs/docs/api#filtertype)。
+
+## 限制
+
+与 Astro 默认的 Sharp 图像服务相比，`@astrojs/image-napi` 有以下限制：
+
+- 无法处理 GIF 图像，包括动态 GIF。它们会直接使用未经优化的版本，Astro 在构建期间会记录一条警告。
+- [`position`](/en/reference/modules/astro-assets/#position) 属性只支持关键字值，例如 `top`、`left` 或 `bottom right`。百分比等其他值都会被视为 `center`。
+
+<ReadMore>有关默认 Sharp 图像服务的选项，请参阅 [`image.service`](/en/reference/configuration-reference/#imageservice) 配置参考。</ReadMore>

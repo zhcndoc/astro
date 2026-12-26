@@ -4,7 +4,7 @@ description: 了解如何使用 Docker 来构建你的 Astro 网站。
 type: recipe
 i18nReady: true
 ---
-import { Steps } from '@astrojs/starlight/components';
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
 [Docker](https://docker.com) 是一个使用容器构建、部署和运行应用程序的工具。
 
@@ -12,44 +12,164 @@ Docker 镜像和容器可以部署到许多不同的平台，例如 AWS、Azure 
 
 ## 前期准备
 
-- 在你的本地机器上安装 Docker。你可以在此处找到适用于你的操作系统的 [安装指南](https://docs.docker.com/get-docker/)。
-- 在你的项目中创建一个 Dockerfile。你可以在此处了解有关 [Dockerfile](https://docs.docker.com/engine/reference/builder/) 的更多信息，并使用下面的示例作为开始来编写 Dockerfile。
+- 本机已安装 Docker。你可以在 [Docker 文档中找到适用于你的操作系统的安装说明](https://docs.docker.com/get-docker/)。
+- 一个现有的 Astro 项目
 
-## 创建 Dockerfile
+## 操作步骤
 
-在项目根目录中创建一个名为 `Dockerfile` 的文件，这个文件包含了构建你的网站的指令，具体指令会根据你的需求而有所不同。本指南无法展示所有可能的选项，但会为 SSR 和静态渲染模式提供一些起始的步骤。
+### 创建 Dockerfile
+
+在项目根目录创建一个名为 `Dockerfile` 的文件。这个文件包含构建网站的指令，具体内容取决于你的需求。本示例无法展示所有可能的选项，但会为按需渲染和静态网站提供起点。
 
 如果你使用的是除了 npm 之外的包管理工具，可能需要你相应地调整命令。
-
-### 服务端渲染模式（SSR）
-
-以下是一个 Dockerfile 示例，它将使用 Node.js 构建你的网站，并在端口 `4321` 上进行服务。这要求在 Astro 项目中安装了 [Node 适配器](/zh-cn/guides/integrations-guide/node/)。
-
-```docker title="Dockerfile"
-FROM node:lts AS runtime
-WORKDIR /app
-
-COPY . .
-
-RUN npm install
-RUN npm run build
-
-ENV HOST=0.0.0.0
-ENV PORT=4321
-EXPOSE 4321
-CMD ["node", "./dist/server/entry.mjs"]
-```
 
 :::tip[温馨提示]
 这些简单的 Dockerfile 示例，你可以也根据自己的需求进行自定义。例如，你可以使用其他镜像，比如 `node:lts-alpine`：
 
-```docker title="Dockerfile" del={1} add={2}
-FROM node:lts as runtime
-FROM node:lts-alpine as runtime
+```docker title="Dockerfile" del={1} ins={2}
+FROM node:lts AS runtime
+FROM node:lts-alpine AS runtime
 ```
+
+请在 [Docker 文档](https://docs.docker.com/engine/reference/builder/)中详细了解 Dockerfile。
 :::
 
-### 添加 `.dockerignore`
+#### 按需渲染
+
+以下 Dockerfile 会构建你的网站，并使用 Node.js 在端口 `4321` 上提供服务。你需要先在 Astro 项目中安装 [Node 适配器](/zh-cn/guides/integrations-guide/node/)。
+
+<Tabs>
+  <TabItem label="单阶段">
+
+    ```docker title="Dockerfile"
+    FROM node:lts AS runtime
+    WORKDIR /app
+
+    COPY . .
+
+    RUN npm install
+    RUN npm run build
+
+    ENV HOST=0.0.0.0
+    ENV PORT=4321
+    EXPOSE 4321
+    CMD ["node", "./dist/server/entry.mjs"]
+    ```
+
+  </TabItem>
+  <TabItem label="多阶段">
+
+    这个 Dockerfile 使用 [Docker 的多阶段构建](https://docs.docker.com/build/building/multi-stage/)优化网站构建流程。当只有源码发生变化时，构建过程会跳过重新安装 npm 依赖的步骤。根据依赖的大小，每次构建可能节省数分钟。
+
+    ```docker title="Dockerfile"
+    FROM node:lts AS base
+    WORKDIR /app
+
+    # Copy only the package files, so that the `-deps` stages don't depend on the source code.
+    # Docker then skips them when only the source code changes.
+    COPY package.json package-lock.json ./
+
+    FROM base AS prod-deps
+    RUN npm install --omit=dev
+
+    FROM base AS build-deps
+    RUN npm install
+
+    FROM build-deps AS build
+    COPY . .
+    RUN npm run build
+
+    FROM base AS runtime
+    COPY --from=prod-deps /app/node_modules ./node_modules
+    COPY --from=build /app/dist ./dist
+
+    ENV HOST=0.0.0.0
+    ENV PORT=4321
+    EXPOSE 4321
+    CMD ["node", "./dist/server/entry.mjs"]
+    ```
+
+  </TabItem>
+</Tabs>
+
+#### 静态网站
+
+<Tabs>
+  <TabItem label="Apache">
+    以下 Dockerfile 将构建你的网站，并使用 Apache httpd 的默认配置在端口 `80` 上提供服务。
+
+    ```docker title="Dockerfile"
+    FROM node:lts AS build
+    WORKDIR /app
+    COPY package*.json ./
+    RUN npm install
+    COPY . .
+    RUN npm run build
+
+    FROM httpd:2.4 AS runtime
+    COPY ./apache/astro.conf /usr/local/apache2/conf/extra/astro.conf
+    RUN echo "Include conf/extra/astro.conf" >> /usr/local/apache2/conf/httpd.conf
+    COPY --from=build /app/dist /usr/local/apache2/htdocs/
+    EXPOSE 80
+    ```
+
+    在项目根目录下创建名为 `apache` 的文件夹，并将配置文件添加到其中：
+
+    ```apache title="apache/astro.conf"
+    # Compress text files
+    LoadModule deflate_module modules/mod_deflate.so
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+
+    # Serve the 404 page built by Astro
+    ErrorDocument 404 /404.html
+    ```
+
+  </TabItem>
+  <TabItem label="NGINX">
+    以下 Dockerfile 将构建你的网站，并使用 NGINX 的默认配置在端口 `80` 上提供服务。
+
+    ```docker title="Dockerfile"
+    FROM node:lts AS build
+    WORKDIR /app
+    COPY package*.json ./
+    RUN npm install
+    COPY . .
+    RUN npm run build
+
+    FROM nginx:alpine AS runtime
+    COPY ./nginx/astro.conf /etc/nginx/conf.d/default.conf
+    COPY --from=build /app/dist /usr/share/nginx/html
+    EXPOSE 80
+    ```
+
+    在项目根目录下创建名为 `nginx` 的文件夹，并将配置文件添加到其中：
+
+    ```nginx title="nginx/astro.conf"
+    server {
+      listen 80;
+      root /usr/share/nginx/html;
+      index index.html;
+
+      # Compress text files
+      gzip on;
+      gzip_proxied expired no-cache no-store private auth;
+      gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+
+      # Serve the 404 page built by Astro
+      error_page 404 /404.html;
+
+      location / {
+        try_files $uri $uri/index.html =404;
+      }
+    }
+    ```
+
+  </TabItem>
+</Tabs>
+
+这些配置适用于简单的静态网站。请根据你的需求进行调整，例如添加重定向或缓存响应头。
+
+### 添加 `.dockerignore` 文件
 
 将 `.dockerignore` 文件添加到你的项目中是一个最佳实践。这个文件非常类似于 `.gitignore`，用于描述在 Docker 的 `COPY` 或 `ADD` 命令中应该忽略哪些文件或文件夹，从而加快构建过程并减小最终镜像的大小。
 
@@ -61,107 +181,7 @@ dist
 
 这个文件应该放在与 `Dockerfile` 相同的目录下。可 [阅读 `.dockerignore` 文档获取更多信息](https://docs.docker.com/engine/reference/builder/#dockerignore-file)。
 
-### 静态渲染模式
-
-#### Apache (httpd)
-
-以下是一个 Dockerfile 示例，它将构建你的网站，并使用 Apache httpd 默认配置的 `80` 端口提供服务。
-
-```docker title="Dockerfile"
-FROM node:lts AS build
-WORKDIR /app
-COPY . .
-RUN npm i
-RUN npm run build
-
-FROM httpd:2.4 AS runtime
-COPY --from=build /app/dist /usr/local/apache2/htdocs/
-EXPOSE 80
-```
-
-:::caution[建议]
-对于不需要特殊配置的简单网站，可以使用这种方法。对于更复杂的网站，不论是 Apache 或 NGINX 都建议使用自定义配置。
-:::
-
-#### NGINX
-
-```docker title="Dockerfile"
-FROM node:lts AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
-RUN npm run build
-
-FROM nginx:alpine AS runtime
-COPY ./nginx/nginx.conf /etc/nginx/nginx.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 8080
-```
-
-为了构建上面的 Dockerfile，你还需要为 NGINX 创建一个配置文件。在项目的根目录下创建一个名为 `nginx` 的文件夹，并在其中创建一个名为 `nginx.conf` 的文件。
-
-```nginx title="nginx.conf"
-worker_processes  1;
-
-events {
-  worker_connections  1024;
-}
-
-http {
-  server {
-    listen 8080;
-    server_name   _;
-
-    root   /usr/share/nginx/html;
-    index  index.html index.htm;
-    include /etc/nginx/mime.types;
-
-    gzip on;
-    gzip_min_length 1000;
-    gzip_proxied expired no-cache no-store private auth;
-    gzip_types text/plain text/css application/json application/javascript application/x-javascript text/xml application/xml application/xml+rss text/javascript;
-
-    error_page 404 /404.html;
-    location = /404.html {
-            root /usr/share/nginx/html;
-            internal;
-    }
-
-    location / {
-            try_files $uri $uri/index.html =404;
-    }
-  }
-}
-```
-
-### 多层构建（使用 SSR）
-
-下面是一个更高级的 Dockerfile 示例，通过 Docker 的 [多层构建](https://docs.docker.com/build/building/multi-stage/) 功能，仅在源代码变化时也不会重新安装 npm 依赖项，从而优化了站点的构建过程。这根据依赖项的大小从而节省几分钟甚至更多的构建时间。
-
-```docker title="Dockerfile"
-FROM node:lts AS base
-WORKDIR /app
-# 这里仅复制 package.json 和 package-lock.json，我们确保以下的 `-deps` 步骤与源代码无关。
-# 因此，如果只有源代码发生变化，将会跳过 `-deps` 步骤。
-COPY package.json package-lock.json ./
-FROM base AS prod-deps
-RUN npm install --omit=dev
-FROM base AS build-deps
-RUN npm install
-FROM build-deps AS build
-COPY . .
-RUN npm run build
-FROM base AS runtime
-COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-ENV HOST=0.0.0.0
-ENV PORT=4321
-EXPOSE 4321
-CMD ["node", "./dist/server/entry.mjs"]
-```
-
-## 操作步骤
+### 构建并运行容器
 
 <Steps>
 1. 在项目的根目录中运行以下命令来构建容器。可将 `<your-astro-image-name>` 替换为任意名称：
@@ -174,7 +194,7 @@ CMD ["node", "./dist/server/entry.mjs"]
 
 2. 要将镜像作为本地容器运行，请使用以下命令。
 
-    将 `<local-port>` 替换为你本地机器上的空闲端口。将 `<container-port>` 替换为你的 Docker 容器暴露的端口号（如上面示例中的 `4321`、`80` 或 `8080`）。
+    将 `<local-port>` 替换为本机的可用端口。将 `<container-port>` 替换为 Docker 容器公开的端口（上面的示例中为 `4321` 或 `80`）。
 
     ```bash
     docker run -p <local-port>:<container-port> <your-astro-image-name>

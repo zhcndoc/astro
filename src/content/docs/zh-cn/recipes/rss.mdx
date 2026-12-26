@@ -11,9 +11,13 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 
 Astro 支持为博客和其他内容网站快速，自动的 RSS 提要生成。RSS 源为用户提供了一种订阅内容的简单方法。
 
+## 前置条件
+
+- 一个现有的 Astro 项目
+
 ## 设置 `@astrojs/rss`
 
-[`@astrojs/rss` 包](https://github.com/withastro/astro/tree/main/packages/astro-rss) 提供了使用 [API 端点](/zh-cn/guides/endpoints/#静态文件端点) 生成 RSS 摘要的帮助程序。这使得静态构建和使用 [SSR 适配器](/zh-cn/guides/on-demand-rendering/) 时的按需生成都成为可能。
+[`@astrojs/rss`](https://github.com/withastro/astro/tree/main/packages/astro-rss) 包提供了使用[端点](/zh-cn/guides/endpoints/#静态文件端点)生成 RSS 订阅源的辅助函数。使用[适配器](/zh-cn/guides/on-demand-rendering/)时，它支持静态构建_和_按需渲染。
 
 <Steps>
 1. 使用你喜欢的包管理器安装 `@astrojs/rss`：
@@ -116,9 +120,11 @@ export async function GET(context) {
 
 ```js title="src/content.config.ts" "rssSchema"
 import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
 import { rssSchema } from '@astrojs/rss';
 
 const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: rssSchema,
 });
 
@@ -162,7 +168,7 @@ items: import.meta.glob('./blog/*.{md,mdx}'),
 
 ### 包含完整的文章内容
 
-<p><Since v="1.6.14" /></p>
+<p><Since v="1.1.0" pkg="@astrojs/rss" /></p>
 
 在 `rss.items` 上设置 `content` 键以提供文章的完整 HTML 内容。这允许 `@astrojs/rss` 将你的文章的完整 Markdown 文本提供给 RSS 阅读器。支持带有完整 URL 路径的图像和链接。但是，不支持使用相对路径的图片和指向其他页面的内部链接。
 
@@ -229,14 +235,15 @@ Astro 的 RSS 摘要默认生成带尾部斜杠的链接，无论你为 `trailin
 
 如果你在 `astro.config.mjs` 中设置了 `trailingSlash: "never"`，请在 `rss()` 助手中设置 `trailingSlash: false`，以使你的摘要与项目配置相匹配。
 
-```ts title="src/pages/rss.xml.js" ins={9}
+```ts title="src/pages/rss.xml.js" ins={10}
 import rss from '@astrojs/rss';
 
 export function GET(context) {
+  const postImportResult = import.meta.glob('../posts/**/*.md', { eager: true });
   const posts = Object.values(postImportResult);
   return rss({
-    title: 'Buzz 的博客',
-    description: '一个谦逊的星际旅行宇航员向导',
+    title: 'Buzz’s Blog',
+    description: 'A humble Astronaut’s guide to the stars',
     site: context.site,
     trailingSlash: false,
     items: posts.map((post) => ({

@@ -1,0 +1,130 @@
+---
+title: 实验性增量静态构建
+sidebar:
+  label: 增量构建
+i18nReady: true
+---
+
+import Since from '~/components/Since.astro'
+
+<p>
+
+**类型：** `boolean`<br />
+**默认值：** `false`<br />
+<Since v="7.2.0" />
+</p>
+
+这项实验性功能会复用上一次构建的产物，避免重新渲染未发生变化的页面。
+
+启用后，如果某个页面或端点的数据和它依赖的代码自上次构建后均未改变，Astro 就可以跳过它。你可以通过[缓存键](#providing-a-cache-key)标识数据，Astro 则通过计算路由模块依赖图的哈希值来跟踪代码。当两者都与上一次构建匹配时，Astro 会复制之前的产物，无需重新渲染此路由。
+
+对于大多数页面很少更新的大型网站，此功能会跳过渲染那些将生成相同输出的页面，因而可以显著缩短构建时间。
+
+要启用增量构建，请在 Astro 配置中添加该标志：
+
+```js title="astro.config.mjs" ins={5}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  experimental: {
+    incrementalBuild: true,
+  },
+});
+```
+
+<span id="providing-a-cache-key"></span>
+
+## 提供缓存键
+
+缓存键是标识渲染路由所用数据的字符串或数字。Astro 只能跳过提供了缓存键的路由。其他路由每次构建时都会渲染。
+
+选择一个随路由内容变化而变化的值，例如内容哈希、版本号或数据源的更新时间戳。如果路由的缓存键与上次构建不同，Astro 就会重新渲染该路由。否则，它会复用上一次的输出。
+
+提供缓存键的方式取决于路由是[动态路由](/en/guides/routing/#dynamic-routes)还是[静态路由](/en/guides/routing/#static-routes)。
+
+### 动态路由
+
+在动态路由中，通过 [`getStaticPaths()`](/en/reference/routing-reference/#getstaticpaths) 为每条路径返回 `cacheKey`：
+
+```astro title="src/pages/blog/[slug].astro"
+---
+export async function getStaticPaths() {
+  const posts = await fetchPosts();
+
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+    cacheKey: post.updatedAt,
+  }));
+}
+---
+```
+
+当你根据[内容集合](/zh-cn/guides/content-collections/)生成页面时，加载器可以为每个条目提供一个 [`digest`](/en/reference/content-loader-reference/#dataentrydigest)。每当条目数据发生变化时，加载器负责更新该值。因此它很适合用作 `cacheKey`：
+
+```astro title="src/pages/docs/[...slug].astro"
+---
+import { getCollection, render } from "astro:content";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("docs");
+
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+    cacheKey: String(entry.digest),
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+```
+
+### 静态路由
+
+默认情况下，不使用 `getStaticPaths()` 的静态页面和端点会在每次构建时渲染。要让这些路由可以缓存，请导出一个返回字符串或数字的 `getCacheKey()` 函数。与 `cacheKey` 一样，请选择一个在路由的输出应发生变化时也会变化的值。
+
+```ts title="src/pages/rss.xml.ts"
+import type { GetCacheKey } from 'astro';
+import { getCollection } from 'astro:content';
+
+export const getCacheKey: GetCacheKey = async () => {
+  const posts = await getCollection('blog');
+  return posts.map((post) => `${post.id}:${post.digest}`).sort().join(',');
+};
+
+export async function GET() {
+  // ...
+}
+```
+
+`getCacheKey()` 可以是同步或异步函数，在 `.astro` 页面和端点（`.ts`、`.js`）中的工作方式相同。如果你想让某条路由在本次构建中不使用缓存，例如还未确定合适的缓存键，可以返回 `undefined`：
+
+```ts
+export const getCacheKey: GetCacheKey = () => undefined;
+```
+
+未导出 `getCacheKey()` 的路由始终会被渲染，这与使用 `getStaticPaths()` 但没有提供 `cacheKey` 的页面一样。
+
+## 页面如何失效
+
+即使 `cacheKey` 匹配，当页面依赖的代码发生变化时，该页面仍会重新渲染。Astro 会计算页面模块依赖图的哈希值，包括布局、组件和导入文件的内容。因此，编辑其中任何文件都会使使用它们的页面失效。更改 Astro 配置或项目依赖会使整个缓存失效，因为这些变动可能影响每个页面的输出。
+
+在两次构建之间从 `getStaticPaths()` 中移除的页面，其上一次构建的输出会自动清理。
+
+## 在构建之间保留缓存
+
+Astro 将增量缓存存放在项目的 [`cacheDir`](/en/reference/configuration-reference/#cachedir) 中，默认为 `node_modules/.astro/`。其中包含构建清单和先前渲染的页面可复用的输出。每次构建开始时都会清空输出目录，并从 `cacheDir` 中恢复跳过的页面。
+
+若要在持续集成环境中跳过未变化的页面，必须在运行 `astro build` 前恢复 `cacheDir`。只需在多次构建之间缓存并恢复这一个目录，无需持久化其他内容。如果该目录不存在，Astro 会重新渲染每个页面。
+
+要忽略缓存并重新渲染每个页面，请运行 `astro build --force`。Astro 仍会为下一次构建写入新的缓存。
+
+## 限制
+
+这项实验性功能目前存在以下限制：
+
+- **服务端岛屿**：渲染[服务端岛屿](/zh-cn/guides/server-islands/)的页面会使用密钥嵌入 props，默认情况下此密钥[在每次构建时重新生成](/en/guides/server-islands/#reusing-the-encryption-key)。这些页面每次都会重新渲染。要缓存这些页面并在多次构建间复用，请设置稳定的 `ASTRO_KEY`。更改密钥会使这些页面失效，确保其中嵌入的内容仍可解密。
+
+- **中间件**：更改[中间件](/zh-cn/guides/middleware/)不会使缓存页面失效。如果中间件会修改预渲染页面的 HTML，请在编辑后运行 `astro build --force`。

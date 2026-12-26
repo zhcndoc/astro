@@ -1,0 +1,48 @@
+---
+title: Hono 路由 API 参考
+sidebar:
+  label: 'astro/hono'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+<p><Since v="7.0.0" /></p>
+
+`astro/hono` 模块提供了封装为兼容 Hono 的[高级路由](/en/guides/routing/#advanced-routing)处理程序。
+
+## 从 `astro/hono` 导入
+
+```ts
+import {
+  FetchState,
+  astro,
+  actions,
+  cache,
+  i18n,
+  middleware,
+  notFound,
+  pages,
+  redirects,
+  sessions,
+  trailingSlash,
+} from "astro/hono";
+```
+
+`astro/hono` 模块导出的处理程序名称与 [`astro/fetch`](/en/reference/modules/astro-fetch/) 相同，但每个处理程序都返回一个 [Hono 中间件函数](https://hono.dev/docs/guides/middleware)。这样，你就可以将 Astro 的处理程序与生态系统中的任意 Hono 中间件结合使用。
+
+## 处理程序顺序
+
+处理程序可以调用 `next()` 将请求传给下一个处理程序，也可以不调用 `next()`，直接返回响应来结束调用链。对于该请求，挂载在结束调用链的处理程序之后的其他处理程序都不会运行：
+
+- `astro()` 和 `pages()` 始终返回响应，永远不会调用 `next()`。请最后挂载它们。对响应进行后处理的处理程序（如 `i18n()`）必须挂载在它们之前。
+- `trailingSlash()` 和 `redirects()` 在请求需要重定向时会返回重定向响应，否则会调用 `next()`。
+- `actions()` 为 action RPC 请求返回响应，其他情况下则调用 `next()`。如果你的中间件需要对 RPC 请求执行操作，请将 `middleware()` 挂载在 `actions()` 之前。
+- 运行时缓存提供程序命中缓存时，`cache()` 可以不调用 `next()`，直接返回缓存的响应。
+- 仅当你的中间件调用 `next()` 时，`middleware()` 才会调用 `next()`。如果中间件返回自己的响应，调用链就会结束。
+- `sessions()` 和 `i18n()` 始终调用 `next()`。
+
+<ReadMore>在高级路由指南中了解如何在 Astro 中[使用 Hono](/en/guides/routing/#using-with-hono)。</ReadMore>

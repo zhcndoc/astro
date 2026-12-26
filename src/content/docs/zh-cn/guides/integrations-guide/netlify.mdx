@@ -117,6 +117,95 @@ export default defineConfig({
 
 对于按需渲染的页面，`context.locals` 对象会被 JSON 序列化并通过标头发送给无服务器函数，由该函数执行渲染。作为安全措施，除非请求来自生成的边缘函数，否则无服务器函数将拒绝服务，并返回 `403 Forbidden` 响应。
 
+<p><Since v="8.3.0" pkg="@astrojs/netlify" /></p>
+
+若要配置边缘函数，请改为传入带有 `type: 'edge'` 的对象。这样还可以指定 `excludedPath`、设置 `rateLimit`，并通过 `onError` 控制函数遇到错误时的行为：
+
+```js title="astro.config.mjs" ins={7-11}
+import { defineConfig } from 'astro/config';
+import netlify from '@astrojs/netlify';
+
+export default defineConfig({
+  // ...
+  adapter: netlify({
+    middlewareMode: {
+      type: 'edge',
+      onError: 'bypass',
+      excludedPath: ['/health'],
+    },
+  }),
+});
+```
+
+有关这些参数的更多信息，请参阅 [Netlify 的边缘函数声明](https://docs.netlify.com/build/edge-functions/declarations/)。
+
+### 在 Netlify Server 上运行按需渲染的页面
+
+<p><Since v="8.3.0" pkg="@astrojs/netlify" /></p>
+
+默认情况下，按需渲染的页面由 Netlify Function 提供。要改用 [Netlify Server](https://docs.netlify.com/build/server/)，请将 `onDemandRendering` 选项设为 `'server'`：
+
+```js title="astro.config.mjs" ins={7}
+import { defineConfig } from 'astro/config';
+import netlify from '@astrojs/netlify';
+
+export default defineConfig({
+  output: 'server',
+  adapter: netlify({
+    onDemandRendering: 'server',
+  }),
+});
+```
+
+Netlify Server 会以长期运行的 Node.js 进程运行网站，因此数据库连接池和内存缓存等模块级状态可以在请求间保留。
+
+适配器将服务器写入 `.netlify/v2/server/`。项目中不能在 `netlify/server/` 下另设服务器入口文件，否则 Netlify 构建将失败。
+
+:::note
+使用 Netlify Server 部署需要 Netlify CLI 27.23.1 或更高版本（Netlify Build 37.10.2 或更高版本）。旧版无法检测到该服务器，因此部署后无法按需渲染。
+:::
+
+要配置服务器，请传入带有 `type: 'server'` 的对象。各设置均优先于 `netlify.toml` 的 `[server]` 部分中的同名设置：
+
+```js title="astro.config.mjs" ins={7-13}
+import { defineConfig } from 'astro/config';
+import netlify from '@astrojs/netlify';
+
+export default defineConfig({
+  output: 'server',
+  adapter: netlify({
+    onDemandRendering: {
+      type: 'server',
+      region: 'fra',
+      size: 'medium',
+      scale: { min: 1, max: 3 },
+      excludedPath: ['/legacy/*'],
+    },
+  }),
+});
+```
+
+- `region`：服务器运行的区域，可选 `'cmh'`（默认）或 `'fra'`。
+- `size`：每个实例的规格，可选 `'small'`（默认）、`'medium'` 或 `'large'`。
+- `scale`：实例数量的下限和上限。Netlify 默认使用 `min: 0` 和套餐允许的最高 `max`。
+- `excludedPath`：服务器不处理的 URL 路径。
+
+更多详情请参阅 [Netlify Server 配置文档](https://docs.netlify.com/build/server/configuration/)。
+
+默认提供按需渲染页面的 Netlify Function 也可以按相同方式配置，只需使用 `type: 'functions'`。它接受 `excludedPath`、`memory` 或 `vcpu`、`rateLimit` 和 `region`：
+
+```js title="astro.config.mjs" ins={7}
+import { defineConfig } from 'astro/config';
+import netlify from '@astrojs/netlify';
+
+export default defineConfig({
+  output: 'server',
+  adapter: netlify({
+    onDemandRendering: { type: 'functions', memory: '2gb', region: 'fra' },
+  }),
+});
+```
+
 ### 从你的站点访问 edge 上下文
 
 Netlify Edge Functions 提供了一个 [context 对象](https://docs.netlify.com/edge-functions/api/#netlify-specific-context-object)，其中包含有关请求的元数据，例如用户的 IP、地理位置数据和 cookie。

@@ -11,7 +11,7 @@ import ReadMore from '~/components/ReadMore.astro'
 - 一个 **页面外壳**（`<html>`、`<head>` 和 `<body>` 标签）
 - 一个 [**`<slot />`**](/zh-cn/basics/astro-components/#插槽) 来指定单个页面内容应该被注入的位置。
 
-但是，布局组件没有什么特别的！它们可以像任何其他 Astro 组件一样[接受 props](/zh-cn/basics/astro-components/#组件参数)和[导入和使用其他组件](/zh-cn/basics/astro-components/#组件概述)。它们可以包含[UI 框架组件](/zh-cn/guides/framework-components/)和[客户端脚本](/zh-cn/guides/client-side-scripts/)。它们甚至不必提供完整的页面外壳，而是可以用作部分 UI 模板。
+不过，布局组件并没有什么特别之处！它们可以像其他 Astro 组件一样[接收 props](/zh-cn/basics/astro-components/#组件参数)，也可以[导入和使用其他组件](/zh-cn/basics/astro-components/#组件概述)。它们可以包含 [UI 框架组件](/zh-cn/guides/framework-components/)和[客户端脚本](/zh-cn/guides/client-side-scripts/)。布局甚至不必提供完整的页面框架，也可以只作为局部 UI 模板使用。
 
 然而，如果布局组件确实包含页面外壳，那么它的 `<html>` 元素必须是该组件中所有其他元素的父元素。
 

@@ -61,22 +61,22 @@ Astro 包含了一个 `astro add` 命令，用于自动设置官方集成。如�
   </Fragment>
 </PackageManagerTabs>
 
-大多数包管理器也会安装相关的对等依赖项。如果在启动 Astro 时看到 `Cannot find package 'solid-js'` (或类似的)警告，则需要安装 SolidJS：
+大多数包管理器还会安装相关的对等依赖。如果启动 Astro 时看到 `Cannot find package 'solid-js'` 或 `Cannot find package '@solidjs/web'` 警告，就需要安装 SolidJS 及其 Web 渲染器：
 
 <PackageManagerTabs>
   <Fragment slot="npm">
   ```sh
-  npm install solid-js
+  npm install solid-js @solidjs/web
   ```
   </Fragment>
   <Fragment slot="pnpm">
   ```sh
-  pnpm add solid-js
+  pnpm add solid-js @solidjs/web
   ```
   </Fragment>
   <Fragment slot="yarn">
   ```sh
-  yarn add solid-js
+  yarn add solid-js @solidjs/web
   ```
   </Fragment>
 </PackageManagerTabs>
@@ -102,7 +102,7 @@ export default defineConfig({
   "exclude": ["dist"],
   "compilerOptions": {
     "jsx": "preserve",
-    "jsxImportSource": "solid-js"
+    "jsxImportSource": "@solidjs/web"
   }
 }
 ```
@@ -117,41 +117,46 @@ export default defineConfig({
 
 ## 配置
 
-### `devtools`
+### `compiler`
 
 <p>
 
-**类型：** `boolean`<br />
-<Since pkg="@astrojs/solid-js" v="4.2.0" />
+**类型：** `"babel" | "native"`<br />
+**默认值：** `"native"`<br />
+<Since pkg="@astrojs/solid-js" v="8.0.0" />
 </p>
 
-在开发中，你可以通过向你的 `solid()` 集成配置传递一个包含 `devtools: true` 的对象，并将 `solid-devtools` 添加到你的项目依赖中，来启用 [Solid 开发者工具](https://github.com/thetarnav/solid-devtools)：
-
-<PackageManagerTabs>
-  <Fragment slot="npm">
-  ```sh
-  npm install solid-devtools
-  ```
-  </Fragment>
-  <Fragment slot="pnpm">
-  ```sh
-  pnpm add solid-devtools
-  ```
-  </Fragment>
-  <Fragment slot="yarn">
-  ```sh
-  yarn add solid-devtools
-  ```
-  </Fragment>
-</PackageManagerTabs>
+选择用于转换 Solid JSX 的编译器。有关各个编译器及其要求，请参阅 Solid 的 [`compiler` 文档](https://docs.solidjs.com/reference/vite-plugin-solid/options#compiler)。
 
 ```js title="astro.config.mjs"
 import { defineConfig } from 'astro/config';
 import solid from '@astrojs/solid-js';
 
 export default defineConfig({
-  // ...
-  integrations: [solid({ devtools: true })],
+  integrations: [solid({ compiler: 'babel' })],
+});
+```
+
+### `serverFunctions`
+
+<p>
+
+**类型：** `boolean | object`<br />
+<Since pkg="@astrojs/solid-js" v="8.0.0" />
+</p>
+
+启用使用 `"use server"` 指令的 Solid 实验性服务端函数。设为 `true` 可使用默认设置，也可以传入选项对象自定义行为。服务端函数需要[适配器](/en/guides/on-demand-rendering/#server-adapters)在运行时处理请求。可用选项请参阅 Solid 的 [`serverFunctions` 文档](https://docs.solidjs.com/reference/vite-plugin-solid/options#serverfunctions)。
+
+下面的示例在使用 Node 适配器的项目中启用服务端函数：
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import solid from '@astrojs/solid-js';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({ mode: 'standalone' }),
+  integrations: [solid({ serverFunctions: true })],
 });
 ```
 
@@ -192,31 +197,33 @@ export default defineConfig({
 
 ## 使用
 像使用任何 [UI 框架组件](/zh-cn/guides/framework-components/) 一样使用 SolidJS 组件。
-### Suspense 边界
-为了支持 Solid 资源和懒加载组件而无需过多配置，服务器端和水合组件会自动包装在顶级 Suspense 边界内，并使用 [`renderToStringAsync`][solid-render-to-string-async] 函数在服务器上渲染。因此，你不需要在异步组件周围添加顶级 Suspense 边界。
-例如，你可以使用 Solid 的 [`createResource`][solid-create-resource] 在服务器上获取异步远程数据。远程数据将包含在 Astro 的初始服务器渲染的 HTML 中：
+### 加载边界
+仅在服务端运行的 Solid 组件和需要激活的 Solid 组件都在服务端使用 [`renderToStream`][solid-render-to-stream] 渲染。Astro 会等到组件的异步操作完成，再将生成的 HTML 加入页面。该集成不会自动为组件包裹边界。
+例如，可以使用 Solid 的 [`createMemo`][solid-create-memo] 在服务端异步获取远程数据，并在 [`Loading`][solid-loading] 边界内读取数据。解析后的数据将包含在 Astro 服务端渲染的 HTML 中：
 
 ```tsx
 // CharacterName.tsx
+import { createMemo, Loading } from 'solid-js';
+
 function CharacterName() {
-  const [name] = createResource(() =>
+  const name = createMemo(() =>
     fetch('https://swapi.dev/api/people/1')
       .then((result) => result.json())
       .then((data) => data.name)
   );
+
   return (
-    <>
+    <Loading fallback={<p>Loading character...</p>}>
       <h2>Name:</h2>
       {/* Luke Skywalker */}
       <div>{name()}</div>
-    </>
+    </Loading>
   );
 }
 ```
 
 同样，Solid 的 [懒加载组件][solid-lazy-components] 也会被解析，它们的 HTML 会被包含在初始的服务器渲染页面中。
-不进行水合的 [`client:only` 组件][astro-client-only] 不会自动被包裹在 Suspense 边界内。
-你可以根据自己的喜好添加额外的 Suspense 边界。
+[`client:only` 组件][astro-client-only]跳过服务端渲染。在浏览器中加载异步数据期间，可以使用 `Loading` 边界显示后备内容。
 
 [astro-integration]: /zh-cn/guides/integrations/
 
@@ -224,8 +231,10 @@ function CharacterName() {
 
 [astro-client-only]: /zh-cn/reference/directives-reference/#clientonly
 
-[solid-render-to-string-async]: https://docs.solidjs.com/reference/rendering/render-to-string-async
+[solid-render-to-stream]: https://docs.solidjs.com/reference/solid-web/rendering-ssr/render-to-stream
 
-[solid-create-resource]: https://docs.solidjs.com/reference/basic-reactivity/create-resource
+[solid-create-memo]: https://docs.solidjs.com/reference/solid-js/reactivity/create-memo
 
-[solid-lazy-components]: https://docs.solidjs.com/reference/component-apis/lazy
+[solid-loading]: https://docs.solidjs.com/reference/solid-js/components-jsx/loading
+
+[solid-lazy-components]: https://docs.solidjs.com/reference/solid-js/components-context/lazy

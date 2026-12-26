@@ -11,6 +11,7 @@ i18nReady: true
 import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
 import AstroJSXTabs from '~/components/tabs/AstroJSXTabs.astro';
 import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
 
 以下是一些关键概念和迁移策略，帮助你开始。使用我们的其他文档和我们的 [Discord 社区](https://astro.build/chat) 继续进行！
 
@@ -26,7 +27,7 @@ Gatsby 和 Astro 共享一些相似性，这将帮助你迁移你的项目：
 
 - Astro 支持[安装 NPM 包](/zh-cn/guides/imports/#npm-包)，包括 React 库。你的许多现有依赖项将在 Astro 中工作。
 
-- 像 Gatsby 一样，Astro 项目可以是 SSG 或者[服务端渲染 (SSR) 与页面级预渲染](/zh-cn/guides/on-demand-rendering/)。
+- 与 Gatsby 一样，Astro 项目可以完全预渲染，也可以[按需渲染部分页面](/zh-cn/guides/on-demand-rendering/)。
 
 ## Gatsby 和 Astro 之间的关键差异
 
@@ -136,11 +137,11 @@ Gatsby 和 Astro 共享一些相似性，这将帮助你迁移你的项目：
 <AstroJSXTabs>
   <Fragment slot="jsx">
     ```jsx title="component.jsx"
-    import * as React from "react"
-    import { useStaticQuery, graphql } from "gatsby"
-    import Header from "./header"
-    import Footer from "./footer"
-    import "./layout.css"
+    import * as React from "react";
+    import { useStaticQuery, graphql } from "gatsby";
+    import Header from "./header";
+    import Footer from "./footer";
+    import "./layout.css";
 
     const Component = ({ message, children }) => {
       const data = useStaticQuery(graphql`
@@ -151,35 +152,36 @@ Gatsby 和 Astro 共享一些相似性，这将帮助你迁移你的项目：
             }
           }
         }
-      `)
+      `);
       return (
         <>
           <Header siteTitle={data.site.siteMetadata.title} />
-          <div style={{ margin: `0`, maxWidth: `960`}}>{message}</div>
+          <div style={{ margin: `0`, maxWidth: `960` }}>{message}</div>
           <main>{children}</main>
-          <Footer siteTitle={data.site.siteMetadata} />
+          <Footer siteTitle={data.site.siteMetadata.title} />
         </>
-      )
-    }
+      );
+    };
 
-    export default Component
+    export default Component;
     ```
   </Fragment>
 
   <Fragment slot="astro">
     ```astro title="component.astro"
     ---
-    import Header from "./Header.astro"
-    import Footer from "./Footer.astro"
-    import "../styles/stylesheet.css"
-    import { site } from "../data/siteMetaData.js"
-    const { message } = Astro.props
+    import Header from "./Header.astro";
+    import Footer from "./Footer.astro";
+    import "../styles/stylesheet.css";
+    import { site } from "../data/siteMetaData.js";
+    const { message } = Astro.props;
     ---
+
     <Header siteTitle={site.title} />
-      <div style="margin: 0; max-width: 960;">{message}</div>
-      <main>
-        <slot />
-      </main>
+    <div style="margin: 0; max-width: 960;">{message}</div>
+    <main>
+      <slot />
+    </main>
     <Footer siteTitle={site.title} />
     ```
   </Fragment>
@@ -230,7 +232,7 @@ Astro 对 Markdown 有内置支持，并对 MDX 文件有可选集成。你现�
 
 由于 Astro 输出原始 HTML，因此可以使用构建步骤的输出编写端到端测试。如果你能匹配旧的 Gatsby 站点的标记，以前编写的任何端到端测试可能都可以开箱即用。测试库如 Jest 和 React Testing Library 可以在 Astro 中导入和使用，以测试你的 React 组件。
 
-查看 Astro 的 [测试指南](/zh-cn/guides/testing/) 了解更多。
+<ReadMore>更多信息请参阅 Astro 的[测试指南](/zh-cn/guides/testing/)。</ReadMore>
 
 ### 重新利用配置文件
 
@@ -242,7 +244,7 @@ Gatsby 有几个顶级配置文件，也包括站点和页面元数据，并用�
 
 - `gatsby-node.js`：在 Astro 中你不需要创建你自己的节点，但查看该文件中的 schema 可能有助于你在 Astro 项目中定义类型。
 
-- `gatsby-ssr.js`：如果你选择在 Astro 中使用 SSR，你将在 `astro.config.mjs` 中[添加和配置你选择的 SSR 适配器](/zh-cn/guides/on-demand-rendering/)。
+- `gatsby-ssr.js`：如果选择在 Astro 中按需渲染页面，你需要直接在 `astro.config.mjs` 中[添加并配置所选的适配器](/zh-cn/guides/on-demand-rendering/)。
 
 ## 参考：转换为 Astro 语法
 
@@ -301,7 +303,7 @@ export default function MyComponent(props) {
 
 传递多个子集的 React 组件可以通过使用 [命名插槽](/zh-cn/basics/astro-components/#命名插槽) 迁移到 Astro 组件。
 
-在 Astro 中查看更多关于[特定 `<slot />` 使用的信息](/zh-cn/basics/astro-components/#插槽).
+<ReadMore>详细了解 [Astro 中 `<slot />` 的具体用法](/zh-cn/basics/astro-components/#插槽)。</ReadMore>
 
 ### Gatsby 样式转换为 Astro
 
@@ -318,7 +320,7 @@ export default function MyComponent(props) {
 
 Gatsby 中使用 `gatsby-browser.js` 中的 CSS 导入实现全局样式。在 Astro 中，你将直接导入 `.css` 文件到主布局组件中以实现全局样式。
 
-查看关于 [Astro 中的样式](/zh-cn/guides/styling/) 的更多信息。
+<ReadMore>详细了解[如何在 Astro 中编写样式](/zh-cn/guides/styling/)。</ReadMore>
 
 ### Gatsby 图像插件转换为 Astro
 
@@ -333,7 +335,7 @@ import rocket from '../assets/rocket.png';
 <img src={rocket.src} alt="太空中的火箭飞船。">
 ```
 
-Astro 的 `<Image />` 组件只能在 `.astro` 和 `.mdx` 文件中工作。查看该组件可用的[完整组件属性列表](/zh-cn/reference/modules/astro-assets/#image-)，并注意它与 Gatsby 的属性有一些不同。
+Astro 的 `<Image />` 组件仅适用于 `.astro` 和 `.mdx` 文件。请查看[完整的 props 列表](/zh-cn/reference/modules/astro-assets/#image-)，注意其中一些与 Gatsby 的不同。
 
 要继续使用标准 Markdown 语法 (`![]()`) [在 Markdown (`.md`) 文件中使用图像](/zh-cn/guides/images/#markdown-文件中的图像)，你可能需要更新链接。对于本地图像，不支持在 `.md` 文件中直接使用 HTML `<img>` 标签，必须转换为 Markdown 语法。
 
@@ -348,7 +350,7 @@ Astro 的 `<Image />` 组件只能在 `.astro` 和 `.mdx` 文件中工作。查�
 
 在 React（`.jsx`）组件中，使用标准的 JSX 图像语法（`<img />`）。Astro 不会优化这些图像，但你可以安装和使用 NPM 包以获得更大的灵活性。
 
-你可以在图像指南中了解更多关于 [在 Astro 中使用图像](/zh-cn/guides/images/) 的信息。
+<ReadMore>你可以在图像指南中详细了解[如何在 Astro 中使用图像](/zh-cn/guides/images/)。</ReadMore>
 
 ### Gatsby GraphQL 转换为 Astro
 
@@ -451,7 +453,7 @@ export const pageQuery = graphql`
       <footer>
         © {new Date().getFullYear()}, Built with
         {` `}
-        <a href="https://www.astro.build">Astro</a>
+        <a href="https://astro.build">Astro</a>
       </footer>
     </div>
     ```
@@ -477,7 +479,7 @@ export const pageQuery = graphql`
           <footer>
             &#169; {new Date().getFullYear()}, Built with
             {` `}
-            <a href="https://www.astro.build">Astro</a>
+            <a href="https://astro.build">Astro</a>
           </footer>
         </div>
       </body>
@@ -527,7 +529,7 @@ export const pageQuery = graphql`
           <footer>
             &#169; {new Date().getFullYear()}, Built with
             {` `}
-            <a href="https://www.astro.build">Astro</a>
+            <a href="https://astro.build">Astro</a>
           </footer>
         </div>
       </body>

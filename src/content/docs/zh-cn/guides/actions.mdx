@@ -8,7 +8,7 @@ import { Steps } from '@astrojs/starlight/components';
 import Since from '~/components/Since.astro';
 import ReadMore from '~/components/ReadMore.astro';
 
-<p><Since v="4.15" /></p>
+<p><Since v="4.15.0" /></p>
 
 Astro Actions 允许你定义和调用具有类型安全性的后端函数。Actions 为你执行数据请求、JSON 解析和输入验证。与使用 [API 端点](/zh-cn/guides/endpoints/) 相比，这可以大大减少所需的样板代码量。
 
@@ -148,7 +148,8 @@ export const user = {
 
 然后，你可以将此 `user` 对象导入到你的 `src/actions/index.ts` 文件中，并将其作为顶层键与任何其他 actions 一起添加到 `server` 对象中：
 
-```ts title="src/actions/index.ts" ins={1,5}
+```ts title="src/actions/index.ts" ins={2,6}
+import { defineAction } from 'astro:actions';
 import { user } from './user';
 
 export const server = {
@@ -187,7 +188,7 @@ if (error) {
 
 ### 直接访问 `data` 而不检查错误
 
-为了跳过错误处理，例如在原型设计或使用将为你捕获错误的库时，可以在调用 action 时使用 `.orThrow()` 属性来抛出错误，而不是返回一个 `error`。这将直接返回 action 的 `data`。
+如果你想跳过错误处理，例如在制作原型时，或使用能帮你捕获错误的库时，可以在调用 action 时使用 `.orThrow()` 方法直接抛出错误，无需返回 `error`。这会直接返回 action 的 `data`。
 
 这个例子调用了一个 `likePost()` action，它从 action `handler` 返回一个 `number` 类型的更新后的点赞数：
 
@@ -307,7 +308,7 @@ export const server = {
 此外，Astro 在底层为你提供了特殊处理，以便方便地验证以下类型的字段输入：
 
 - 使用 `z.number()` 验证类型为 `number` 的输入
-- 使用 `z.coerce.boolean()` 验证类型为 `checkbox` 的输入
+- 可以使用 `z.boolean()` 验证 `checkbox` 类型的输入
 - 使用 `z.instanceof(File)` 验证类型为 `file` 的输入
 - 使用 `z.array(/* validator */)` 验证相同 `name` 的多个输入
 - 使用 `z.string()` 验证所有其他输入
@@ -430,20 +431,33 @@ Actions 将解析提交的表单数据为一个对象，使用每个输入的 `n
 
 要检索输入错误，可以使用 `isInputError()` 工具函数来检查错误是否是由无效输入而引起的。输入错误包含一个 `fields` 对象，其中包含每个验证失败的输入名称的消息。你可以使用这些消息提示用户以纠正他们的提交。
 
-下面的示例使用 `isInputError()` 检查错误，然后检查错误是否在电子邮件字段中，最后从错误中创建消息。你可以使用 JavaScript DOM 操作或你喜欢的 UI 框架将此消息显示给用户。
+下面的示例使用 `isInputError()` 检查错误，然后在输入框下方显示电子邮件字段的错误消息。你也可以用自己喜欢的 UI 框架显示这些消息。
 
-```js /isInputError(?= )/ {5-12}
-import { actions, isInputError } from 'astro:actions';
+```astro title="src/components/Newsletter.astro" /isInputError(?= )/ {3-4,17-21}
+<form>
+  <label for="email">E-mail</label>
+  <input id="email" required type="email" name="email" aria-describedby="email-error" />
+  <p id="email-error"></p>
+  <button>Sign up</button>
+</form>
 
-const form = document.querySelector('form');
-const formData = new FormData(form);
-const { error } = await actions.newsletter(formData);
-if (isInputError(error)) {
-  // 处理输入错误。
-  if (error.fields.email) {
-    const message = error.fields.email.join(', ');
-  }
-}
+<script>
+  import { actions, isInputError } from 'astro:actions';
+  import { navigate } from 'astro:transitions/client';
+
+  const form = document.querySelector('form');
+  const emailError = document.querySelector('#email-error');
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const formData = new FormData(form);
+    const { error } = await actions.newsletter(formData);
+    if (isInputError(error)) {
+      // Display the email field's messages, or clear the previous ones.
+      emailError.textContent = error.fields.email?.join(', ') ?? '';
+    }
+    if (!error) navigate('/confirmation');
+  })
+</script>
 ```
 
 ## 从 HTML 表单操作调用 action
@@ -729,23 +743,22 @@ Astro 建议从 action handler 中授权用户会话，以遵从每个 action �
 
 使用 [`getActionContext()` 函数](/zh-cn/reference/modules/astro-actions/#getactioncontext) 从你的中间件中检索有关任何传入 action 请求的信息。这包括 action 名称以及该 action 是否是使用客户端远程过程调用（RPC）函数（例如 `actions.blog.like()`）或 HTML 表单调用的。
 
-以下示例拒绝所有没有有效会话令牌的 action 请求。如果检查失败，将返回一个 “Forbidden” 响应。注意：此方法确保只有在会话存在时才能访问 action，但不是安全授权的替代品。
+下面的示例拒绝来自客户端函数且没有有效会话令牌的所有 action 调用。如果检查失败，则返回“Forbidden”响应。注意：此方法仅检查是否存在会话 Cookie，_不能_代替安全的授权机制。
 
 ```ts title="src/middleware.ts"
-import { defineMiddleware } from 'astro:middleware';
-import { getActionContext } from 'astro:actions';
+import { defineMiddleware } from "astro:middleware";
+import { getActionContext } from "astro:actions";
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { action } = getActionContext(context);
-  // 检查该 action 是否是从客户端函数调用的
-  if (action?.calledFrom === 'rpc') {
-    // 如果是，检查用户 session token
-    if (!context.cookies.has('user-session')) {
-      return new Response('Forbidden', { status: 403 });
+  // Check if the action was called from a client-side function
+  if (action?.calledFrom === "rpc") {
+    // If so, check for a user session token
+    if (!context.cookies.has("user-session")) {
+      return new Response("Forbidden", { status: 403 });
     }
   }
-  
-  context.cookies.set('user-session', /* session token */);
+
   return next();
 });
 ```

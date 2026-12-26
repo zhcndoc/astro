@@ -115,7 +115,7 @@ const Component = MyComponent;
 
 - **变量名首字母必须大写**。例如，使用 `Element`，而不是 `element`。否则，Astro 将尝试把变量名渲染为文本 HTML 标签。
 
-- **不支持 hydration 指令**。当使用[`client:*` hydration 指令时](/zh-cn/guides/framework-components/#激活组件)，Astro 需要知道哪些组件要捆绑到生产环境中，而动态标签模式阻止了这一点。
+- **不支持客户端指令。** 使用 [`client:*` 激活指令](/zh-cn/guides/framework-components/#激活组件)时，Astro 需要知道哪些组件应打包到生产环境，而动态标签模式会使这一机制无法正常工作。
 
 - **不支持 [`define:vars` 指令](/zh-cn/reference/directives-reference/#definevars)**。如果你不能用额外的元素（例如 `<div>`）包装子元素，那么你可以手动为你的 Element 添加 ``style={`--myVar:${value}`}``。
 
@@ -141,9 +141,22 @@ Astro 组件的语法是 HTML 的超集。它的设计使得任何有 HTML 或 J
 
 在 Astro 中，所有 HTML 属性都使用标准的 `kebab-case` 格式，而不是 JSX 中使用的 `camelCase`。这甚至适用于 `class`，而 React 不支持。
 
-```jsx del={1} ins={2} title="example.astro"
-<div className="box" dataValue="3" />
-<div class="box" data-value="3" />
+```astro title="src/pages/example.astro" del={7,12} ins={8,13}
+---
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="refresh" content="60" />
+    <meta http-equiv="refresh" content="60" />
+    <title>Astro</title>
+  </head>
+  <body>
+    <p className="notice">This page refreshes every minute.</p>
+    <p class="notice">This page refreshes every minute.</p>
+  </body>
+</html>
 ```
 
 #### 多元素
@@ -160,7 +173,7 @@ Astro 组件的语法是 HTML 的超集。它的设计使得任何有 HTML 或 J
 
 #### 注释
 
-在 Astro 中，可以使用标准的 HTML 注释或 JavaScript 风格的注释。
+在 Astro 中，你可以使用标准的 HTML 注释，也可以在花括号内使用 JavaScript 块注释。
 
 ```astro title="example.astro"
 ---
@@ -170,14 +183,16 @@ Astro 组件的语法是 HTML 的超集。它的设计使得任何有 HTML 或 J
 ```
 
 :::caution
-HTML 风格的注释将包含在浏览器 DOM 中，而 JS 注释将被跳过。为了保留 TODO 消息或其他仅限于开发的解释，你可能希望使用 JavaScript 样式的注释。
+HTML 注释会包含在浏览器 DOM 中，而 JavaScript 注释会被跳过。如需留下 TODO 消息或其他仅供开发时查看的说明，可以改用 JavaScript 注释。
 :::
 
 ## 组件工具函数
 
+除了[渲染上下文](/zh-cn/reference/api-reference/)属性，`Astro` 全局对象还为 Astro 组件提供以下工具。
+
 ### `Astro.slots`
 
-`Astro.slots` 包含用于修改 Astro 组件的插槽子元素的工具函数。
+包含用于检查和渲染 Astro 组件插槽内子内容的工具函数。
 
 #### `Astro.slots.has()`
 
@@ -186,7 +201,7 @@ HTML 风格的注释将包含在浏览器 DOM 中，而 JS 注释将被跳过。
 **类型：** `(slotName: string) => boolean`
 </p>
 
-你可以使用 `Astro.slots.has()` 检查特定插槽名称的内容是否存在。当你想要包装插槽内容但只想在插槽被使用时渲染包装元素时，这可能很有用。
+检查指定名称的插槽是否有内容。当你希望包裹插槽内容，但只在使用插槽时渲染外层元素，这会很有用。
 
 ```astro  title="src/pages/index.astro"
 ---
@@ -208,7 +223,7 @@ HTML 风格的注释将包含在浏览器 DOM 中，而 JS 注释将被跳过。
 **类型：** `(slotName: string, args?: any[]) => Promise<string>`
 </p>
 
-你可以使用 `Astro.slots.render()` 异步地将插槽的内容渲染为 HTML 字符串。
+将插槽的内容异步渲染为 HTML 字符串。
 
 ```astro
 ---
@@ -223,7 +238,7 @@ const html = await Astro.slots.render('default');
 
 `Astro.slots.render()` 可以接受一个可选的第二个参数：一个将被转发给任何函数子元素的参数数组。这对于自定义工具组件可能很有用。
 
-例如，`<Shout />` 组件将其 `message` 属性转换为大写，并将其传递给默认插槽：
+下面的示例创建了一个 `<Shout />` 组件，将其 `message` 属性转换为大写，并传给默认插槽：
 
 ```astro title="src/components/Shout.astro" "await Astro.slots.render('default', [message])"
 ---
@@ -251,10 +266,13 @@ import Shout from "../components/Shout.astro";
 
 回调函数可以通过带有 `slot` 属性的包装 HTML 元素标签传递到命名插槽中。这个元素只用于将回调传递到命名插槽中，不会被渲染到页面上。
 
-```astro
+```astro title="src/pages/index.astro" {5,7}
+---
+import Shout from "../components/Shout.astro";
+---
 <Shout message="slots!">
   <fragment slot="message">
-    {(message) => <div>{message}</div>}
+    {(message: string) => <div>{message}</div>}
   </fragment>
 </Shout>
 ```
@@ -263,7 +281,9 @@ import Shout from "../components/Shout.astro";
 
 ### `Astro.self`
 
-`Astro.self` 允许递归调用 Astro 组件。这种行为允许你在组件模板中使用 `<Astro.self>` 从内部渲染 Astro 组件。这有助于迭代大型数据存储和嵌套数据结构。
+指向当前 Astro 组件的引用，可用于递归调用。在组件模板中使用 `<Astro.self>`，即可在 Astro 组件内部渲染自身。这有助于遍历大型数据存储和嵌套数据结构。
+
+下面的示例创建了一个可以递归渲染嵌套列表的组件：
 
 ```astro
 ---
@@ -294,7 +314,7 @@ import NestedList from './NestedList.astro';
 <NestedList items={['A', ['B', 'C'], 'D']} />
 ```
 
-将会渲染出这样的 HTML：
+它会渲染出以下 HTML：
 
 ```html
 <ul class="nested-list">

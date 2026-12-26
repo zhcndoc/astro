@@ -12,8 +12,6 @@ import ReadMore from '~/components/ReadMore.astro';
 
 Astro 包含了一个[开发者工具栏](/zh-cn/guides/dev-toolbar/)，你可以使用它来检查你的网站、检查无障碍和性能问题等。这个工具栏可以通过自定义应用进行扩展。
 
-## 构建一个激励性的开发者工具栏应用
-
 在这个方案中，你将学习如何创建一个开发者工具栏应用，帮助你在开发网站时保持动力。这个应用将在每次你打开它时显示一个激励性的信息。
 
 :::tip 
@@ -39,6 +37,12 @@ Astro 包含了一个[开发者工具栏](/zh-cn/guides/dev-toolbar/)，你可�
 
 或者，继续阅读来学习如何从零开始构建应用。
 :::
+
+## 前置条件
+
+- 一个现有的 Astro 项目
+
+## 操作步骤
 
 ### 创建 Astro 集成
 
@@ -153,7 +157,7 @@ export default defineToolbarApp({
 
     然而，当应用被启用和禁用时，这条消息不会改变，因为 `init()` 函数只在应用加载时被调用一次。
 
-3. 为了给你的应用添加客户端交互性，添加 `app` 参数并使用 `onAppToggled()` 在每次你的工具栏应用被启用时选择一个新的随机消息：
+3. 为了给应用添加客户端交互，请添加 `app` 参数，并使用 `app.onToggled()` 在每次开启工具栏应用时随机选择一条新消息：
 
     ```ts title="app.ts" ins=", app" ins={17-21}
     import { defineToolbarApp } from "astro/toolbar";
@@ -187,7 +191,7 @@ export default defineToolbarApp({
 
 <ReadMore>查看 [Astro Dev Toolbar API 文档](/zh-cn/reference/dev-toolbar-app-reference/) 了解更多关于构建开发工具栏应用的信息。</ReadMore>
 
-## 使用 UI 框架构建应用
+### 使用 UI 框架构建应用
 
 像 React、Vue 或 Svelte 这样的 UI 框架也可以用来创建开发工具栏应用。这些框架提供了一种更声明式的方式来创建 UI，可以使你的代码更易于维护和阅读。
 
@@ -271,7 +275,7 @@ Astro 在开发工具栏应用中不会预处理 JSX 代码，因此需要一个
       </Fragment>
     </PackageManagerTabs>
 
-2. 在你的工具栏应用的文件夹根目录中创建一个 `tsconfig.json` 文件，并配置适合你所使用框架的设置（例如 [React](https://react-typescript-cheatsheet.netlify.app/docs/basic/setup)、[Preact](https://preactjs.com/guide/v10/typescript)、[Solid](https://docs.solidjs.com/configuration/typescript)）。以 Preact 为例：
+2. 在你的工具栏应用的文件夹根目录中创建一个 `tsconfig.json` 文件，并配置适合你所使用框架的设置（例如 [React](https://react-typescript-cheatsheet.netlify.app/docs/basic/setup)、[Preact](https://preactjs.com/guide/v10/typescript)、[Solid](https://docs.solidjs.com/guides/typescript)）。以 Preact 为例：
 
     ```json title="my-toolbar-app/tsconfig.json"
     {
@@ -286,12 +290,12 @@ Astro 在开发工具栏应用中不会预处理 JSX 代码，因此需要一个
 
 3. 调整你的集成中的 `entrypoint` 来指向编译后的文件，记住这个文件是相对于你的 Astro 项目的根目录的：
 
-    ```ts title="my-integration.ts" ins="app.js"
+    ```ts title="my-toolbar-app/my-integration.ts" ins="app.js"
     addDevToolbarApp({
       id: "my-toolbar-app",
-      name: "我的工具栏应用",
+      name: "My Toolbar App",
       icon: "🚀",
-      entrypoint: join(__dirname, "./app.js"),
+      entrypoint: fileURLToPath(new URL('./app.js', import.meta.url)),
     });
     ```
 

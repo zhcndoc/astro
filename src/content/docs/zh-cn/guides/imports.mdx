@@ -68,16 +68,6 @@ Astro 内置对 [TypeScript](https://www.typescriptlang.org/) 的支持。你可
 
 **Astro 本身不进行任何类型检查**。类型检查应该在 Astro 之外进行或由 IDE 或通过一个单独的脚本来处理。[Astro VSCode 扩展](/zh-cn/editor-setup/) 会自动为打开的文件中提供 TypeScript 提示和错误警告。或使用 [`astro check` 命令](/zh-cn/reference/cli-reference/#astro-check) 检查 Astro 文件的类型。
 
-:::note[TypeScript 和文件扩展名]
-根据 [TypeScript 模块解决方案规则](https://www.typescriptlang.org/docs/handbook/module-resolution.html)，`.ts` 和 `.tsx` 文件扩展名不应该在导入 TypeScript 文件时使用。相反，要么使用`.js`/`.jsx`文件扩展名，要么完全省略文件扩展名。
-
-```ts
-import { getUser } from './user.js'; // user.ts
-import MyComponent from "./MyComponent"; // MyComponent.tsx
-```
-
-:::
-
 <ReadMore>了解更多关于 [Astro 中的 TypeScript 支持](/zh-cn/guides/typescript/) 的内容。</ReadMore>
 
 ### NPM 包
@@ -92,7 +82,7 @@ import { Icon } from 'astro-icon';
 如果一个包使用了旧的格式发布，Astro 将尝试将包转换为 ESM，以便 `import` 语句可以正常工作。在某些情况下，你可能需要调整你的 [`vite` 配置](/zh-cn/reference/configuration-reference/#vite) 以使其正常工作。
 
 :::caution
-一些包依赖于浏览器环境。Astro 组件在服务器上运行，因此在 frontmatter 导入这些包可能会[导致错误](/zh-cn/guides/troubleshooting/#document-or-window-is-not-defineddocument-或-window-对象未定义)。
+有些包依赖浏览器环境。Astro 组件在服务端运行，因此在 frontmatter 中导入这些包可能会[导致错误](/zh-cn/guides/troubleshooting/#document-or-window-is-not-defineddocument-或-window-对象未定义)。
 :::
 
 ### JSON
@@ -132,21 +122,24 @@ CSS 模块帮助你在前端强制执行组件样式隔离，并生成唯一的�
 
 ### 其他资源
 
-```jsx
-// 返回带有 `src` 和其他属性的对象
+```astro title="src/components/Hero.astro"
+---
+import { Image } from 'astro:assets';
+// Returns an object with `src` and other properties
 import imgReference from './image.png';
 import svgReference from './image.svg';
+---
 
-// HTML 或者 UI 框架组件可以用它们来渲染图片
-<img src={imgReference.src} alt="image description" />;
+{/* HTML or UI Framework components use this to render the image */}
+<img src={imgReference.src} alt="image description" />
 
-// Astro 的 `<Image />` 和 `<Picture />` 组件会默认访问 `src`
-<Image src={imgReference} alt="image description">
+{/* The Astro `<Image />` and `<Picture />` components access `src` by default */}
+<Image src={imgReference} alt="image description" />
 ```
 
 所有其他没有明确提到的资源可以通过 ESM 的 `import` 语句导入，并将返回最终构建中的资源的 URL 引用（例如 `/_astro/my-video.C7vXpQtF.mp4`）而不是一个对象。
 
-这对使用 URL 引用非 JS 资源很有用，比如创建一个带有 `src` 属性的图片元素指向该图片。
+这对通过 URL 引用非 JS 资源很有用，例如创建一个 `src` 属性指向视频文件的 video 元素。
 
 将图片和其他资源放在 `public/` 文件夹中也很有用，这在[项目结构页面](/zh-cn/basics/project-structure/#public)中有所解释。
 
@@ -197,7 +190,7 @@ import logoUrl from '@assets/logo.png?url';
 
 [Vite 的 `import.meta.glob()`](https://cn.vite.dev/guide/features.html#glob-import) 是一种使用 glob 模式一次导入多个文件来查找匹配文件路径的方法。
 
-`import.meta.glob()` 采用与你要导入的文件匹配的 [glob 模式](#glob-模式)，并返回每个匹配文件的导出的数组。要预先加载所有匹配的模块，请传递 `eager: true` 作为第二个参数。
+`import.meta.glob()` 接受一个相对的 [glob 模式](#glob-patterns)作为参数，用于匹配要导入的本地文件。它返回一个对象，键是匹配的文件路径，值是导入各个文件的函数。要预先加载所有匹配的模块，请传入 `{ eager: true }` 作为第二个参数：
 
 ```astro title="src/components/my-component.astro" {3,4}
 ---
@@ -260,21 +253,21 @@ const myFeaturedPost = posts.find(post => post.file.includes(pathToMyFeaturedPos
 
 ```ts
 export interface MarkdownInstance<T extends Record<string, any>> {
-  /* 该文件的 YAML/TOML frontmatter 中指定的任何数据 */
-	frontmatter: T;
-  /* 该文件的绝对文件路径 */
-	file: string;
-  /* 该文件的渲染路径 */
-	url: string | undefined;
-  /* 渲染此文件内容的 Astro 组件 */
-	Content: AstroComponentFactory;
-  /** （仅限 Markdown）原始 Markdown 文件内容，不包括布局 HTML 和 YAML/TOML frontmatter */
-	rawContent(): string;
-  /** （仅限 Markdown）将 Markdown 文件编译为 HTML，不包括布局 HTML */
-	compiledContent(): string;
-  /* 返回此文件中的 h1...h6 元素数组的函数 */
-	getHeadings(): Promise<{ depth: number; slug: string; text: string }[]>;
-	default: AstroComponentFactory;
+  /* Any data specified in this file's YAML/TOML frontmatter */
+  frontmatter: T;
+  /* The absolute file path of this file */
+  file: string;
+  /* The rendered path of this file */
+  url: string | undefined;
+  /* Astro Component that renders the contents of this file */
+  Content: AstroComponentFactory;
+  /** (Markdown only) Raw Markdown file content, excluding layout HTML and YAML/TOML frontmatter */
+  rawContent(): string;
+  /** (Markdown only) Markdown file compiled to HTML, excluding layout HTML */
+  compiledContent(): Promise<string>;
+  /* Function that returns an array of the h1...h6 elements in this file */
+  getHeadings(): { depth: number; slug: string; text: string }[];
+  default: AstroComponentFactory;
 }
 ```
 
@@ -310,6 +303,8 @@ export interface AstroInstance {
 }
 ```
 
+导入的 Astro、Markdown 和 MDX 文件的 `file` 属性始终是执行 `astro build` 的计算机上的绝对路径。移动可移植的构建产物并不会改变该路径。
+
 #### 其他文件
 
 其他文件可能有各种不同的接口，但是如果你确切地知道一个未识别的文件类型包含什么，`import.meta.glob()` 接受一个 TypeScript 泛型。
@@ -322,6 +317,8 @@ interface CustomDataFile {
 const data = import.meta.glob<CustomDataFile>('../data/**/*.js');
 ---
 ```
+
+<span id="glob-patterns"></span>
 
 ### Glob 模式
 
@@ -351,11 +348,11 @@ glob 模式是一个支持特殊通配符的文件路径。用于一次引用项
 const wasm = await WebAssembly.instantiateStreaming(fetch('/example.wasm'));
 ```
 
-Astro 支持使用浏览器的 [`WebAssembly`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly) API 直接在应用程序中 WASM 文件。
+Astro 支持使用浏览器的 [`WebAssembly`](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface) API 直接在应用程序中 WASM 文件。
 
 ## Node 内置模块
 
-Astro 支持通过 Node.js 较新的 `node:` 前缀来调用其内置模块，但仍存在部分限制。比如可能在开发和生产环境中可能存在差异，且部分功能可能与按需渲染不兼容。部分 [适配器](/zh-cn/guides/on-demand-rendering/) 可能也与内置模块不兼容，或需要额外配置才能支持（例如 [Cloudflare Workers](/zh-cn/guides/integrations-guide/cloudflare/) 或 [Deno](https://github.com/denoland/deno-astro-adapter)）。
+Astro 使用 Node.js 较新的 `node:` 前缀来支持内置模块，但存在一些限制。开发环境与生产环境之间可能会有差异，部分功能可能与按需渲染不兼容。一些[适配器](/zh-cn/guides/on-demand-rendering/)也可能与这些内置模块不兼容，或需要配置才能支持其中的部分功能（例如 [Cloudflare Workers](/zh-cn/guides/integrations-guide/cloudflare/)、[Deno](https://github.com/denoland/deno-astro-adapter)）。
 
 下面的示例展示了从 Node 中导入 `util` 模块，用以解析媒体类型（MIME）：
 

@@ -1,0 +1,11 @@
+---
+title: The content option is not enabled.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/runtime/src/internal/core/errors/errors-data.ts
+---
+
+> **错误消息示例：**<br/>
+`getCollection()`、`getEntry()` 和 `getEntries()` 的 `content` 选项需要使用集合存储驱动。
+
+## 哪里出了问题？
+`getCollection()`、`getEntry()` 和 `getEntries()` 的 `content` 选项属于实验性的集合存储驱动功能，需要启用 `experimental.collectionStorageDrivers` 标志。请在 Astro 配置中启用该标志，或移除 `content` 选项。

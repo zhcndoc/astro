@@ -837,6 +837,41 @@ export default defineConfig({
 
 设置要在 `astro dev` 和 `astro preview` 中发送的自定义 HTTP 响应标头。
 
+## 服务端岛屿选项
+
+<p>
+
+**类型：** `object`<br />
+<Since v="7.5.0" />
+</p>
+
+配置 Astro 如何提供[服务端岛屿](/zh-cn/guides/server-islands/)。
+
+### serverIslands.routePrefix
+
+<p>
+
+**类型：** `string`<br />
+**默认值：** `'/_server-islands/'`
+</p>
+
+用于服务端岛屿请求的 URL 路径前缀。它必须以 `/` 开头和结尾，并且至少包含一个路径片段。
+
+默认情况下，Astro 会通过 `/_server-islands/Avatar` 这样的 URL 提供服务端岛屿。当服务器或托管平台按路径将同一域名下的请求路由到多个应用时，请设置自定义前缀。为每个应用设置唯一的前缀可以让服务端岛屿请求到达渲染页面的那个应用。
+
+以下示例从以 `/app1/_internal-islands/` 开头的 URL 加载服务端岛屿：
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  serverIslands: {
+    routePrefix: '/app1/_internal-islands/',
+  },
+});
+```
+
 ## Session 选项
 
 <p>
@@ -1174,6 +1209,8 @@ Sharp 图像服务中用于 [调整图像大小的默认内核](https://sharp.pi
 
 该选项需要一个由域名字符串组成的数组，但不允许使用通配符。或者你也可以使用 [`image.remotePatterns`](#imageremotepatterns) 来定义一组允许的源 URL 模式。
 
+每个域名都允许来自该主机的 `http` 和 `https` URL。
+
 ```js
 // astro.config.mjs
 {
@@ -1213,6 +1250,8 @@ Sharp 图像服务中用于 [调整图像大小的默认内核](https://sharp.pi
   },
 }
 ```
+
+未指定 `protocol` 的模式允许 `http` 和 `https`。其他协议必须显式设置。例如，要允许数据 URI，请添加带有 `protocol: 'data'` 的模式。未指定 `port` 的模式允许任意端口，指定 `port` 后也会匹配使用该协议默认端口的 URL（例如，`port: '443'` 匹配 `https://example.com`）。
 
 你可以使用通配符来定义允许的 `hostname` 和 `pathname` 值，正如下所述一样。否则，只有提供的具体值将被配置：
 
@@ -1295,6 +1334,8 @@ Sharp 图像服务中用于 [调整图像大小的默认内核](https://sharp.pi
 用于生成响应式图像的断点。需要设置 `layout` 的值。完整列表通常不使用，
 而是根据源和输出大小进行过滤。使用的默认值取决于使用的是本地还是远程图像服务。对于远程服务，
 使用更全面的列表，因为只生成所需的尺寸。对于本地服务，列表较短以减少生成的图像数量。
+
+<span id="markdown-options"></span>
 
 ## Markdown 选项
 

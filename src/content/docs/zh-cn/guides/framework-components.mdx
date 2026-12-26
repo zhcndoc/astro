@@ -5,7 +5,7 @@ description: 使用 React、Svelte 等构建你的 Astro 网站。
 import IntegrationsNav from '~/components/IntegrationsNav.astro'
 import ReadMore from '~/components/ReadMore.astro'
 
-你可以在无需舍弃你所喜欢的组件框架的情况下使用 Astro 构建站点。而是可以任意选择的 UI 框架来创建 Astro [群岛](/zh-cn/concepts/islands/)。
+用 Astro 构建网站，同时继续使用你喜欢的组件框架。用自己选择的 UI 框架创建[客户端岛屿](/en/concepts/islands/#client-islands)。
 
 ## 官方的前端框架集成
 
@@ -27,7 +27,7 @@ Astro 支持多个流行的框架并提供了官方集成，包括 [React](https
 
 ## 使用框架组件
 
-在 Astro 页面、布局和组件中就像 Astro 组件一样使用你的 JavaScript 框架组件。所有组件都可放在 `/src/components` 目录中，或者你也可以放在任何你喜欢的地方。
+在 Astro 页面、布局和组件中就像 Astro 组件一样使用你的 JavaScript 框架组件。所有组件都可放在 `src/components/` 目录中，或者你也可以放在任何你喜欢的地方。
 
 要使用框架组件，你需要在 Astro 组件脚本中使用相对路径导入它们。然后在其他组件、HTML 元素和类 JSX 表达式中使用它们。
 
@@ -74,11 +74,11 @@ import InteractiveModal from '../components/InteractiveModal.svelte';
 在 Astro 中使用这些组件时，大多数框架特定的无障碍模式应该是一样的。请确保选择一个客户端指令，以确保任何与可访问性相关的 JavaScript 在适当的时间被正确加载和执行！
 :::
 
-### 可用激活指令
+### 可用的客户端指令
 
-这里有几个适用于 UI 框架组件的激活指令：`client:load`、`client:idle`、`client:visible`、`client:media={QUERY}` 和 `client:only={FRAMEWORK}`。
+你可以使用多种客户端指令来激活 UI 框架组件：`client:load`、`client:idle`、`client:visible`、`client:media={QUERY}` 和 `client:only={FRAMEWORK}`。
 
-<ReadMore>查看[指令参考](/zh-cn/reference/directives-reference/#客户端指令)页面获取这些激活指令的详细描述以及用法。</ReadMore>
+<ReadMore>有关这些客户端指令的完整说明及用法，请参阅[指令参考](/zh-cn/reference/directives-reference/#客户端指令)页面。</ReadMore>
 
 ## 混合框架
 
@@ -228,7 +228,7 @@ import MyAstroComponent from '../components/MyAstroComponent.astro';
 
 ## 我可以激活 Astro 组件吗？
 
-如果你试图使用 `client:` 修饰符激活 Astro 组件，你将收到错误消息。
+如果尝试通过客户端指令激活 Astro 组件，你会遇到错误。
 
 [Astro 组件](/zh-cn/basics/astro-components/)是纯 HTML 的模板组件，没有客户端运行时。但是，你可以在 Astro 组件模板中使用 `<script>` 标签，向浏览器发送在全局范围内执行的 JavaScript。
 

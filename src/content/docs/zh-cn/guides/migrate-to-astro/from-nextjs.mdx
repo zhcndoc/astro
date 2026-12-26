@@ -11,6 +11,7 @@ i18nReady: true
 import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
 import AstroJSXTabs from '~/components/tabs/AstroJSXTabs.astro';
 import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
 
 这里有一些关键的概念和迁移策略来帮助你开始。可以通过文档其他内容和我们的 [Discord 社区](https://astro.build/chat)来继续完成迁移！
 
@@ -19,7 +20,7 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 Next.js 和 Astro 有一些相似之处，可以帮助你迁移你的项目：
 
 - [`.astro` 文件的语法类似于 JSX](/zh-cn/reference/astro-syntax/#astro-和-jsx-间的差异)。编写 Astro 应该会感觉很熟悉。
-- Astro 项目也可以是 SSG 或[具有页面预渲染功能的 SSR](/zh-cn/guides/on-demand-rendering/)。
+- Astro 项目也可以完全静态化，或[结合页面级预渲染使用按需渲染](/zh-cn/guides/on-demand-rendering/)。
 - Astro 使用基于文件的路由，并[允许特定命名的页面创建动态路由](/zh-cn/guides/routing/#动态路由)。
 - Astro 是[基于组件](/zh-cn/basics/astro-components/)的，标签在迁移前后会很相似。
 - Astro 具有针对 [React、Preact 和 Solid 的官方集成](/zh-cn/guides/integrations-guide/react/)，因此可以使用现有的 JSX 组件。请注意，在 Astro 中，这些文件**必须**具有 `.jsx` 或 `.tsx` 扩展名。
@@ -75,7 +76,7 @@ Next.js 和 Astro 有一些相似之处，可以帮助你迁移你的项目：
     </Fragment>
   </PackageManagerTabs>
 
-然后，把现有的 Next 项目文件复制到你的新 Astro 项目中，放在`src`以外的单独文件夹中。
+然后，将现有的 Next.js 项目文件复制到新 Astro 项目中，存放在 `src` 之外的独立文件夹里。
 
 :::tip
 访问 https://astro.new 了解官方启动模板的完整列表，以及在 StackBlitz 或者 CodeSandbox 中打开一个新项目的链接。
@@ -83,51 +84,53 @@ Next.js 和 Astro 有一些相似之处，可以帮助你迁移你的项目：
 
 ### 安装集成 (可选)
 
-在将 Next 项目转换为 Astro 时，你可能会发现安装一些 [Astro 可选集成](/zh-cn/guides/integrations/) 是有用的。
+将 Next.js 项目转换为 Astro 时，安装一些 [Astro 的可选集成](/zh-cn/guides/integrations/)可能会有所帮助：
 
 - **@astrojs/react**：在你的新 Astro 网站上重用一些现有的 React UI 组件，或者继续用 React 组件来编写。
 
-- **@astrojs/mdx**：将现有的 Next 项目中的 MDX 文件导入，或在新的 Astro 站点中使用 MDX。
+- **@astrojs/mdx**：迁移 Next.js 项目中的现有 MDX 文件，或在新的 Astro 网站中使用 MDX。
 
 ### 将源码放在 `src` 目录内
 
 按照 [Astro 的项目结构](/zh-cn/basics/project-structure/)：
 
 <Steps>
-1. **保持** Next 的 `public/` 文件夹不动。
+1. **保持** Next.js 的 `public/` 文件夹不变。
    
-    Astro 使用 `public/` 目录来存放静态资产，就像 Next 一样。这个文件夹和它的内容都不需要改变。
+    Astro 与 Next.js 一样，使用 `public/` 目录存放静态资源。此文件夹及其内容都无需更改。
 
-2. **复制或移动** Next 的其他文件和文件夹（如 `pages`，`styles` 等）到 Astro 的 `src/` 文件夹，当你在重构网站时，遵循 [Astro 的项目结构](/zh-cn/basics/project-structure/)。
+2. 重建网站时，请遵循 [Astro 的项目结构](/zh-cn/basics/project-structure/)，将其他 Next.js 文件和文件夹（例如 `pages`、`styles` 等）**复制或移动**到 Astro 的 `src/` 文件夹中。
 
-    像 Next 一样，Astro 的 `src/pages/` 文件夹是一个特殊的文件夹，用于基于文件的路由。所有其他文件夹都是可选的，你可以以任何方式组织你的 `src/` 文件夹的内容。Astro 项目中其他常见的文件夹包括 `src/layouts/`、`src/components`、`src/styles` 和 `src/scripts`。
+    与 Next.js 一样，Astro 的 `src/pages/` 文件夹是用于基于文件的路由的特殊文件夹。所有其他文件夹都是可选的，你可以按自己的喜好组织 `src/` 文件夹中的内容。Astro 项目中的其他常用文件夹包括 `src/layouts/`、`src/components/`、`src/styles/` 和 `src/scripts/`。
 </Steps>
 
 ### Astro 的配置文件
 
-Astro 在你项目的根目录有一个配置文件，叫做 [`astro.config.mjs`](/zh-cn/guides/configuring-astro/)。这仅用于配置你的 Astro 项目和任何已安装的集成，包括 [SSR 适配器](/zh-cn/guides/deploy/)。
+Astro 在项目根目录下有一个名为 [`astro.config.mjs`](/zh-cn/guides/configuring-astro/) 的配置文件。它仅用于配置 Astro 项目和已安装的集成，包括[适配器](/zh-cn/guides/deploy/)。
+
+<span id="tips-convert-jsx-files-to-astro-files"></span>
 
 ### 提示：将 JSX 文件转换为 `.astro` 文件
 
-这里有一些将 `Next.js` 组件转换为 `.astro` 组件的提示：
+以下是将 Next.js 的 `.js` 组件转换为 `.astro` 组件的一些技巧：
 
 1. 使用现有 Next.js 组件函数返回的 JSX 作为你的 HTML 模板的基础。
 
-2. 调整 [Next 或 JSX 语法为 Astro](#参考将-nextjs-语法转换为-astro-语法) 或 HTML 网页标准。例如，这包括 `<Link>`、`<Script>`、`{children}` 和 `className`。
+2. 将所有 [Next.js 或 JSX 语法转换为 Astro 语法](#reference-convert-nextjs-syntax-to-astro)，或改用 HTML Web 标准。例如 `<Link>`、`<Script>`、`{children}` 和 `className`。
 
 3. 将任何必要的 JavaScript，包括导入语句，移到["代码栅栏"（`---`）](/zh-cn/basics/astro-components/#组件脚本)。注意：[条件渲染内容](/zh-cn/reference/astro-syntax/#动态-html)的 JavaScript 通常直接写在 Astro 的 HTML 模板内。
 
-4. 使用 [`Astro.props`](/zh-cn/reference/api-reference/#props) 来访问之前传递给你的 Next 函数的任何额外 props。
+4. 使用 [`Astro.props`](/zh-cn/reference/api-reference/#props) 访问之前传给 Next.js 函数的其他 props。
 
 5. 决定是否需要将所有导入的组件都转换为 Astro。安装了官方集成后，[你可以在 Astro 文件中使用现有的 React 组件](/zh-cn/guides/framework-components/)。但是，如果它们不需要交互，你可能需要将它们转换为 `.astro` 组件！
 
 6. 用导入语句或 [`import.meta.glob()`](/zh-cn/guides/imports/#importmetaglob) 代替 `getStaticProps()` 来查询你的本地文件。使用 `fetch()` 来获取外部数据。
 
-参考 [`Next.js` 文件逐步转换的例子](#示例数据请求)。
+参见[逐步转换 Next.js 的 `.js` 文件的示例](#guided-example-nextjs-data-fetching-to-astro)。
 
 #### 比较：JSX vs Astro
 
-比较以下 Next 组件和相应的 Astro 组件：
+对比下面的 Next.js 组件和对应的 Astro 组件：
 
 <AstroJSXTabs>
   <Fragment slot="jsx">
@@ -137,28 +140,31 @@ Astro 在你项目的根目录有一个配置文件，叫做 [`astro.config.mjs`
     import "./layout.css";
 
     export async function getStaticProps() {
-        const res = await fetch("https://api.github.com/repos/withastro/astro");
-        const json = await res.json();
-        return {
-            props: { message: json.message, stars: json.stargazers_count || 0 },
-        }
+      const res = await fetch("https://api.github.com/repos/withastro/astro");
+      const json = await res.json();
+      return {
+        props: { message: json.message, stars: json.stargazers_count || 0 },
+      };
     }
 
     const Component = ({ stars, message }) => {
-        
-        return (
-            <>
-                <Header />
-                <p style={{
-                    backgroundColor: `#f4f4f4`,
-                    padding: `1em 1.5em`,
-                    textAlign: `center`,
-                    marginBottom: `1em`
-                }}>Astro has {stars} 🧑‍🚀</p>
-                <Footer />
-            </>
-        )
-    }
+      return (
+        <>
+          <Header />
+          <p
+            style={{
+              backgroundColor: `#f4f4f4`,
+              padding: `1em 1.5em`,
+              textAlign: `center`,
+              marginBottom: `1em`,
+            }}
+          >
+            Astro has {stars} 🧑‍🚀
+          </p>
+          <Footer />
+        </>
+      );
+    };
 
     export default Component;
     ```
@@ -195,7 +201,7 @@ Astro 在你项目的根目录有一个配置文件，叫做 [`astro.config.mjs`
 
 你可能会发现从把你的 Next.js 布局和模板转换为 [Astro 布局组件](/zh-cn/basics/layouts/)开始会很有帮助。
 
-Next 有两种不同的方法来创建布局文件，每种方法处理布局的方式都与 Astro 不同：
+Next.js 提供两种创建布局文件的方式，它们处理布局的方式都与 Astro 不同：
 
 - `pages` 目录
 
@@ -223,7 +229,7 @@ Next 有两种不同的方法来创建布局文件，每种方法处理布局的
 
 #### 迁移 Next.js 的 `page` 目录
 
-你的 Next 项目可能有一个 `pages/_document.jsx` 文件，它导入了一些 React 组件来定制你的应用程序的 `<head>`：
+你的 Next.js 项目可能有一个 `pages/_document.jsx` 文件，其中导入了用于自定义应用 `<head>` 的 React 组件：
 
 ```jsx title="pages/_document.jsx"
 import Document, { Html, Head, Main, NextScript } from "next/document";
@@ -311,7 +317,7 @@ export default function Head() {
 
 #### React 页面
 
-现有的 Next JSX (.js) 页面将需要从 JSX 文件[转换为 .astro 页面](#提示将-jsx-文件转换为-astro-文件)。你不能在 Astro 中使用现有的 JSX 页面文件。
+你需要将现有的 Next.js JSX（`.js`）页面[从 JSX 文件转换为 `.astro` 页面](#tips-convert-jsx-files-to-astro-files)。不能直接在 Astro 中使用现有的 JSX 页面文件。
 
 这些 [.astro 页面](/zh-cn/basics/astro-pages/)必须位于 `src/pages/` 内，并将根据其文件路径自动生成页面路由。
 
@@ -323,15 +329,17 @@ Astro 内置了对 Markdown 的支持和对 MDX 文件的可选整合。你可�
 
 ### 迁移测试
 
-由于 Astro 输出的是原始 HTML，所以可以使用构建步骤的输出来编写端到端的测试。如果你已经能够匹配你的 Next 网站的标记，以前写的任何端到端测试都可能开箱即用。测试库，如 Jest 和 React 测试库，可以被导入并用于 Astro 测试你的 React 组件。
+由于 Astro 输出原生 HTML，你可以针对构建步骤的输出编写端到端测试。如果你生成的标记与 Next.js 网站一致，之前编写的端到端测试可能无需修改即可使用。你还可以在 Astro 中导入并使用 Jest 和 React Testing Library 等测试库来测试 React 组件。
 
-参见 Astro 的[测试指南](/zh-cn/guides/testing/)了解更多。
+<ReadMore>更多信息请参阅 Astro 的[测试指南](/zh-cn/guides/testing/)。</ReadMore>
+
+<span id="reference-convert-nextjs-syntax-to-astro"></span>
 
 ## 参考：将 Next.js 语法转换为 Astro 语法
 
-### 链接
+### 将 Next.js 链接转换为 Astro 链接
 
-将任何 Next `<Link to="">`，`<NavLink>` 等组件转换成 HTML `<a href="">` 标签。
+将 Next.js 的 `<Link to="">`、`<NavLink>` 等组件转换为 HTML `<a href="">` 标签。
 
 ```astro del={1} ins={2}
 <Link to="/blog">Blog</Link>
@@ -347,7 +355,7 @@ const { to } = Astro.props;
 <a href={to}><slot /></a>
 ```
 
-### 导入
+### 将 Next.js 导入迁移到 Astro
 
 更新任何[文件导入](/zh-cn/guides/imports/)以准确引用相对文件路径。这可以通过 [import aliases](/zh-cn/guides/typescript/#导入别名) 来完成，或者通过写出相对路径的全称。
 
@@ -360,7 +368,7 @@ import Card from "../../components/Card.astro";
 <Card />
 ```
 
-### 转换 Next 的 Children Props 到 Astro
+### 将 Next.js 的 children 属性迁移到 Astro
 
 将任何 `{children}` 的实例转换为 Astro 的 `<slot />`。Astro 不需要接收 `{children}` 作为一个函数 prop，并会自动在 `<slot />` 中渲染 child 内容。
 
@@ -384,7 +392,7 @@ export default function MyComponent(props) {
 
 参考更多关于 [Astro 中具体的 `<slot />` 用法](/zh-cn/basics/astro-components/#插槽)。
 
-### 转换 Next 的数据获取到 Astro
+### 将 Next.js 的数据获取方式迁移到 Astro
 
 将 `getStaticProps()` 中任何实例转换为 `import.meta.glob()` 或 `getCollection()`/`getEntry()`，以便访问项目中其他文件的数据。为了[获取远程数据](/zh-cn/guides/data-fetching/)，使用 `fetch()`。
 
@@ -408,7 +416,7 @@ const randomUser = data.results[0];
 
 查看更多关于 [用 `import.meta.glob()` 导入本地文件](/zh-cn/guides/imports/#importmetaglob)，[使用内容集合查询](/zh-cn/guides/content-collections/#查询构建时集合) 或 [获取远程数据](/zh-cn/guides/data-fetching/)。
 
-### 转换 Next 的样式到 Astro
+### 将 Next.js 的样式迁移到 Astro
 
 你可能需要用 Astro 中其他可用的 CSS 选项来替换任何 [CSS-in-JS 库](https://github.com/withastro/astro/issues/4432)（例如 styled-components）。
 
@@ -423,11 +431,11 @@ const randomUser = data.results[0];
 
 查看更多关于[在 Astro 中设计样式](/zh-cn/guides/styling/) 的信息。
 
-### 转换 Next 的 图像插件到 Astro
+### 将 Next.js 图像插件迁移到 Astro
  
-根据情况在你的 React 组件中将任何 Next 的 `<Image />` 组件转换为 [Astro 自己的图像集成组件](/zh-cn/guides/images/)或者转化成[标准的 HTML `<img>` / JSX `<img />` 标签](/zh-cn/guides/images/#ui-框架组件中的图像)。
+将 Next.js 的 `<Image />` 组件转换为 `.astro` 或 `.mdx` 文件中的 [Astro 内置图像组件](/zh-cn/guides/images/)，或根据需要在 React 组件中转换为[标准的 HTML `<img>` / JSX `<img />`](/zh-cn/guides/images/#ui-框架组件中的图像) 标签。
 
-Astro 的 `<Image />` 组件只能在 `.astro` 和 `.mdx` 文件中工作。查看该组件可用的[完整组件属性列表](/zh-cn/reference/modules/astro-assets/#image-)，并注意它与 Next 的属性有一些不同。
+Astro 的 `<Image />` 组件仅适用于 `.astro` 和 `.mdx` 文件。请查看[完整的 props 列表](/zh-cn/reference/modules/astro-assets/#image-)，注意其中一些与 Next.js 的不同。
 
 ```astro title="src/pages/index.astro"
 ---
@@ -442,9 +450,11 @@ import rocket from '../assets/rocket.png';
 
 你可以在图像指南中了解更多关于[在 Astro 中使用图像](/zh-cn/guides/images/)的信息。
 
-## 示例：数据请求
+<span id="guided-example-nextjs-data-fetching-to-astro"></span>
 
-下面是一个 Next.js Pokédex 数据获取转换为 Astro 的例子。
+## 分步示例：将 Next.js 的数据获取方式迁移到 Astro
+
+以下示例将 Next.js 宝可梦图鉴的数据获取逻辑迁移到 Astro。
     
 `pages/index.js` 使用 [REST PokéAPI](https://pokeapi.co/) 获取并显示前 151 个神奇宝贝的列表。
 
@@ -499,7 +509,7 @@ import rocket from '../assets/rocket.png';
 
 2. 创建 `src/pages/index.astro`
 
-    使用 Next 函数的返回值。将任何 Next 或 React 语法转换成 Astro，包括改变任何 [HTML 全局属性](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Global_attributes)的大小写。
+    使用 Next.js 函数的返回值。将所有 Next.js 或 React 语法转换为 Astro 语法，包括调整 [HTML 全局属性](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes)的大小写。
 
     注意：
 

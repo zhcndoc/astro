@@ -10,6 +10,10 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 
 了解 Astro 的打包产物有哪些组成部分，对于提高网站性能很重要。对打包产物进行可视化，可以为减少你项目中的打包大小提供线索。
 
+## 前置条件
+
+- 一个现有的 Astro 项目
+
 ## 方案
 
 [`rollup-plugin-visualizer` 库](https://github.com/btd/rollup-plugin-visualizer)允许你可视化和分析你的 Rollup 打包产物，看看哪些模块正在占用空间。
@@ -60,12 +64,12 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
         </Fragment>
         <Fragment slot="pnpm">
         ```shell
-        pnpm build
+        pnpm run build
         ```
         </Fragment>
         <Fragment slot="yarn">
         ```shell
-        yarn build
+        yarn run build
         ```
         </Fragment>
     </PackageManagerTabs>

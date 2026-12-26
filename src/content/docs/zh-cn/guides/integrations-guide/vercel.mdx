@@ -251,15 +251,19 @@ export default defineConfig({
 
 请注意，ISR 功能请求不包括搜索参数，这与静态模式下的 [请求](/zh-cn/reference/api-reference/#request) 类似。
 
+默认情况下，Astro 会将你的[中间件](/zh-cn/guides/middleware/)打包进 ISR 函数。这意味着中间件仅在该函数运行时执行，也就是缓存未命中或重新生成时，命中缓存时不会执行。如果每个请求都必须执行中间件，请[将 `middlewareMode` 设为 `'edge'`](#running-astro-middleware-on-vercel-edge-functions)，将其部署在缓存之前。你还可以将相应路由添加到 [`exclude`](#excluding-paths-from-isr-caching)，让它们始终不使用 ISR 缓存。
+
 #### ISR 缓存失效
 
-默认情况下，ISR 函数会在你的部署期间进行缓存。你可以通过设置过期时间，或者完全排除特定路由不进行缓存，来进一步控制缓存。
+默认情况下，ISR 函数会在本次部署的整个生命周期内缓存内容。你可以设置过期时间，或将特定路由完全排除在 ISR 缓存之外，从而进一步控制缓存。
 
 ##### 基于时间的失效
 
-你可以通过配置秒为单位的 `expiration` 值来改变缓存路由的时间长度：
+默认情况下，启用 ISR 后，路由会使用 [Vercel 的缓存屏蔽机制](https://vercel.com/docs/incremental-static-regeneration#differences-between-isr-and-cache-control-headers)并忽略所有 Cache-Control 响应头。配置 `expiration` 值（单位为秒）后，你可以控制路由的缓存时长。这也意味着应用设置的 Cache-Control 指令会得到遵守。
 
-```js title="astro.config.mjs" {7-10}
+下面的示例定义了 `expiration`，在第一次请求时缓存所有页面并保留 1 天：
+
+```js title="astro.config.mjs" {7-9}
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 
@@ -267,31 +271,55 @@ export default defineConfig({
   // ...
   adapter: vercel({
     isr: {
-      // 在首次请求时缓存所有页面，并保存 1 天
       expiration: 60 * 60 * 24,
     },
   }),
 });
 ```
 
-##### 从缓存中排除路径
+<span id="on-demand-invalidation"></span>
 
-要实现 Vercel 的[草稿模式](https://vercel.com/docs/build-output-api/v3/features#draft-mode)或[按需增量式静态再生 (ISR)](https://vercel.com/docs/build-output-api/v3/features#on-demand-incremental-static-regeneration-isr)，你可以创建一个绕过令牌，并将其连同任何要从缓存中排除的路由一起提供给 `isr` 配置：
+##### 按需失效
 
-```js title="astro.config.mjs" {6-15}
+要以编程方式使缓存页面失效，请创建一个绕过令牌，并将其提供给 `isr` 配置：
+```js title="astro.config.mjs" {6-9}
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 
 export default defineConfig({
     adapter: vercel({
         isr: {
-            // 你创建的一个私密随机字符串。
+            // A secret random string that you create.
             bypassToken: "005556d774a8",
-            // 总是提供最新内容的路径。
+        }
+    })
+})
+```
+
+然后，向页面 URL 发送 HEAD 或 GET 请求，并将 `x-prerender-revalidate` 请求头设为绕过令牌，即可使缓存页面失效。详情请参阅 [Vercel 的按需 ISR 文档](https://vercel.com/docs/build-output-api/v3/features#on-demand-incremental-static-regeneration-isr)。
+
+
+##### 草稿模式
+
+要绕过 ISR 缓存并渲染最新内容（例如，预览尚未发布的 CMS 内容），请使用 [Vercel 的草稿模式](https://vercel.com/docs/build-output-api/v3/features#draft-mode)。你需要在配置中[定义 `bypassToken`](#on-demand-invalidation)，并在页面中复用它的值，[设置一个 Cookie](/en/guides/on-demand-rendering/#cookies)，名称为 `__prerender_bypass`。
+
+<span id="excluding-paths-from-isr-caching"></span>
+
+##### 从 ISR 缓存中排除路径
+
+使用 `exclude` 选项阻止 ISR 缓存特定路由。除非这些路径自身的缓存指令（例如 `Cache-Control` 响应头）要求 Vercel 的 CDN 缓存它们，否则每次请求都会重新渲染：
+```js title="astro.config.mjs" {6-13}
+import { defineConfig } from 'astro/config';
+import vercel from '@astrojs/vercel';
+
+export default defineConfig({
+    adapter: vercel({
+        isr: {
+            // Paths that will bypass ISR caching.
             exclude: [
-              '/preview', 
-              '/auth/[page]',
-              /^\/api\/.+/ // 自 @astrojs/vercel @v8.1.0 以来支持的正则表达式
+                '/preview',
+                '/auth/[page]',
+                /^\/api\/.+/ // Regular expressions supported since @astrojs/vercel@v8.1.0
             ]
         }
     })
@@ -385,6 +413,8 @@ export default defineConfig({
   }),
 });
 ```
+
+<span id="running-astro-middleware-on-vercel-edge-functions"></span>
 
 ### 在 Vercel Edge 函数上运行 Astro 中间件
 

@@ -166,7 +166,7 @@ const { name } = Astro.props;
 | --- | --- | --- |
 | React | `@astrojs/react-renderer` 的 `react()` | `@vitejs/plugin-react` |
 | Preact | `@astrojs/preact-renderer` 的 `preact()` | `@preact/preset-vite` |
-| Solid | `@astrojs/solid-js-renderer` 的 `solid()` | `vite-plugin-solid`，设置 `ssr: true` |
+| Solid | 来自 `@astrojs/solid-js-renderer` 的 `solid()` | `@solidjs/vite-plugin`，设置 `ssr: true` |
 | Svelte | `@astrojs/svelte-renderer` 的 `svelte()` | `@sveltejs/vite-plugin-svelte` |
 | Vue | `@astrojs/vue-renderer` 的 `vue()` | `@vitejs/plugin-vue` |
 
@@ -180,7 +180,7 @@ import solid from '@astrojs/solid-js-renderer';
 import astro from '@astrojs/vite-plugin-astro';
 import viteReact from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import viteSolid from 'vite-plugin-solid';
+import viteSolid from '@solidjs/vite-plugin';
 
 export default defineConfig({
   plugins: [

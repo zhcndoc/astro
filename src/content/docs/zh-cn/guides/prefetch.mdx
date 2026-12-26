@@ -125,7 +125,7 @@ prefetch('/about', { ignoreSlowConnection: true });
 
 当启用实验性的 [`clientPrerender`](/zh-cn/reference/experimental-flags/client-prerender/) 标志时，你可以使用 `prefetch()` 上的 `eagerness` 选项，向浏览器建议应以何种积极程度去预获取/预渲染目标链接。
 
-该选项参照 [推测规则 API](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/speculationrules#eagerness) 中相同的 API 描述，并默认为 `immediate`（最积极的选项）。将积极程度降序排列，依次为 `eager`、`moderate` 和 `conservative`。
+该选项参照 [推测规则 API](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/speculationrules#eagerness) 中相同的 API 描述，并默认为 `immediate`（最积极的选项）。将积极程度降序排列，依次为 `eager`、`moderate` 和 `conservative`。
 
 `eagerness` 选项允许你在减少用户等待时间的优势与带宽、内存及 CPU 开销之间进行权衡。部分浏览器（如 Chrome）设置了 [针对过度推测的防护性限制](https://developer.chrome.com/blog/speculation-rules-improvements?hl=zh-cn#chrome-limits)，（以防止预渲染/预获取过多的链接）。
 
@@ -195,7 +195,7 @@ export default defineConfig({
 
 ## 浏览器支持
 
-如果浏览器支持，Astro 的预获取将使用 [`<link rel="prefetch">`](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Attributes/rel/prefetch)，否则将回退到 [`fetch()` API](https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API)。
+如果浏览器支持，Astro 的预获取将使用 [`<link rel="prefetch">`](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Attributes/rel/prefetch)，否则将回退到 [`fetch()` API](https://developer.mozilla.org/zh-CN/docs/Web/API/Fetch_API)。
 
 常见的浏览器对 Astro 的预获取支持存在细微差别：
 
@@ -209,13 +209,13 @@ Chrome 支持 `<link rel="prefetch">`。预获取按预期工作。
 
 Firefox 支持 `<link rel="prefetch">`，但可能会显示错误或完全失败：
 
-- 如果没有明确的缓存头（例如 [`Cache-Control`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Cache-Control) 或 [`Expires`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Expires)），预获取将会因 `NS_BINDING_ABORTED` 错误而失败。
-- 即使出现错误，如果响应中有正确的 [`ETag`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/ETag) 头，它将在导航时被重用。
+- 如果没有显式设置缓存响应头（例如 [`Cache-Control`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control) 或 [`Expires`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Expires)），预取会报 `NS_BINDING_ABORTED` 错误。
+- 即使出现错误，如果响应包含正确的 [`ETag`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag) 响应头，导航时仍会复用它。
 - 否则，如果没有其他缓存头的错误，预获取将不会工作。
 
 ### Safari
 
-Safari 不支持 `<link rel="prefetch">`，将回退到 `fetch()` API，这需要设置缓存头（例如 [`Cache-Control`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Cache-Control)、[`Expires`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Expires) 和 [`ETag`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/ETag)）。否则，预获取将不会工作。
+Safari 不支持 `<link rel="prefetch">`，将回退到 `fetch()` API，这需要设置缓存头（例如 [`Cache-Control`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Cache-Control)、[`Expires`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/Expires) 和 [`ETag`](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Headers/ETag)）。否则，预获取将不会工作。
 
 **特殊情况：** 在隐私窗口中，`ETag` 头不起作用。
 
@@ -225,7 +225,7 @@ Safari 不支持 `<link rel="prefetch">`，将回退到 `fetch()` API，这需�
 
 对于静态或预渲染的页面，`ETag` 头通常由部署平台自动设置，并且预期可以直接使用。
 
-对于动态和服务端渲染的页面，根据页面内容自行设置适当的缓存头。更多信息请访问 [MDN 关于 HTTP 缓存的文档](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Caching)。
+对于按需渲染的页面，或在托管平台未设置这些响应头的情况下，请根据页面内容自行设置适当的缓存响应头。更多信息请参阅 [MDN 关于 HTTP 缓存的文档](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)。
 
 ## 从 `@astrojs/prefetch` 迁移
 

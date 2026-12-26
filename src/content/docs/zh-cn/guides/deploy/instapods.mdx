@@ -1,0 +1,97 @@
+---
+title: 将 Astro 网站部署到 InstaPods
+description: 如何将你的 Astro 网站部署到 InstaPods。
+sidebar:
+  label: InstaPods
+type: deploy
+logo: instapods
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[InstaPods](https://instapods.com/) 是一个应用托管平台，支持静态网站和按需渲染的网站。
+
+## 前置条件
+
+将 Astro 网站部署到 InstaPods 需要：
+
+- 一个 Astro 项目
+- 一个已添加付款方式的 [InstaPods 账户](https://app.instapods.com/register)
+
+## 项目配置
+
+Astro 项目既可以作为静态网站部署到 InstaPods，也可以作为按需渲染的网站部署。
+
+### 静态网站
+
+Astro 项目默认为静态网站。将它部署到 InstaPods 无需额外的 Astro 配置。
+
+### 用于按需渲染的适配器
+
+要在 Astro 项目中启用按需渲染，请使用以下 `astro add` 命令添加 [Node.js 适配器](/zh-cn/guides/integrations-guide/node/)。该命令会一次性安装适配器，并在 `astro.config.mjs` 文件中将其配置为 `standalone` 模式。
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+无需设置主机或端口，也无需添加 `start` 脚本。InstaPods 会自动设置 `HOST` 和 `PORT` 环境变量，并启动独立服务器。
+
+## 如何部署
+
+可以从 GitHub 仓库或使用 InstaPods CLI 部署到 InstaPods。静态网站和按需渲染的 Astro 网站部署流程相同。
+
+### 从 GitHub 部署
+
+<Steps>
+1. 将项目连同锁文件推送到 GitHub 仓库。
+
+2. 在 [InstaPods 控制面板](https://app.instapods.com/)中，点击 **New pod**，选择 **GitHub repo**，然后粘贴仓库 URL。
+
+3. 保留自动检测到的设置，选择名称、区域和套餐，然后点击 **Deploy now**。
+
+    InstaPods 会识别 Astro 项目，自动设置安装和构建命令。
+
+4. 构建完成后，就可以通过 Pod 概览页显示的 URL 访问你的网站。
+</Steps>
+
+若要部署新改动，请点击 Pod 的 **Git** 标签页中的 **Deploy now**，或连接 GitHub 账户，以便每次推送时自动部署。
+
+### 使用 CLI 部署
+
+<Steps>
+1. 安装 [InstaPods CLI](https://docs.instapods.com/cli/installation)：
+
+    ```shell
+    curl -fsSL https://instapods.com/install.sh | sh
+    ```
+
+2. 在项目根目录中运行以下命令，将 `my-site` 替换为你的网站名称：
+
+    ```shell
+    instapods deploy my-site
+    ```
+
+    首次运行此命令时会打开浏览器，供你登录。CLI 会上传项目，InstaPods 会安装依赖、构建并托管网站。部署完成后，CLI 会输出你的网站 URL。
+</Steps>
+
+要部署新改动，请再次执行相同的 `instapods deploy` 命令。
+
+## 官方资源
+
+- [InstaPods 指南：部署 Astro](https://docs.instapods.com/guides/deploy-astro)

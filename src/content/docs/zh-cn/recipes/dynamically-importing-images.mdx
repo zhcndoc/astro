@@ -11,6 +11,10 @@ import { FileTree } from '@astrojs/starlight/components';
 
 在这个指南中，你将学会如何使用 Vite 的 `import.meta.glob` 函数动态导入图片。你将构建一个卡片组件，展示一个人的姓名、年龄和照片。
 
+## 前置条件
+
+- 一个现有的 Astro 项目
+
 ## 操作步骤
 
 <Steps>
@@ -125,9 +129,9 @@ import { FileTree } from '@astrojs/starlight/components';
 
     ```js
     const images = {
-      './assets/avatar-1.jpg': () => import('./assets/avatar-1.jpg'),
-      './assets/avatar-2.png': () => import('./assets/avatar-2.png'),
-      './assets/avatar-3.jpeg': () => import('./assets/avatar-3.jpeg')
+      '/src/assets/avatar-1.jpg': () => import('/src/assets/avatar-1.jpg'),
+      '/src/assets/avatar-2.png': () => import('/src/assets/avatar-2.png'),
+      '/src/assets/avatar-3.jpeg': () => import('/src/assets/avatar-3.jpeg')
     }
     ```
 

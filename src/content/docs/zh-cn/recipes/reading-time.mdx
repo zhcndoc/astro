@@ -9,6 +9,10 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 
 创建一个在你的 Markdown 或 MDX 文件的 frontmatter 中添加阅读所需时间的 [remark 插件](https://github.com/remarkjs/remark)。使用该属性来为每个页面显示所需的阅读时间。
 
+## 前置条件
+
+- 一个现有的 Astro 项目
+
 ## 操作步骤
 
 <Steps>
@@ -75,11 +79,11 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 
     ```astro title="src/pages/posts/[slug].astro" "const { Content, remarkPluginFrontmatter } = await render(entry);" "<p>{remarkPluginFrontmatter.minutesRead}</p>"
     ---
-    import { getCollection, render } from 'astro:content';
+    import { getCollection, render } from "astro:content";
 
     export async function getStaticPaths() {
-      const blog = await getCollection('blog');
-      return blog.map(entry => ({
+      const blog = await getCollection("blog");
+      return blog.map((entry) => ({
         params: { slug: entry.id },
         props: { entry },
       }));
@@ -90,11 +94,14 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
     ---
 
     <html>
-      <head>...</head>
+      <head>
+        <meta charset="utf-8" />
+        <title>{entry.data.title}</title>
+      </head>
       <body>
-        ...
+        <h1>{entry.data.title}</h1>
         <p>{remarkPluginFrontmatter.minutesRead}</p>
-        ...
+        <Content />
       </body>
     </html>
     ```

@@ -1,0 +1,11 @@
+---
+title: Invalid collection storage driver.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/runtime/src/internal/core/errors/errors-data.ts
+---
+
+> **错误消息示例：**<br/>
+无法使用集合存储驱动 `my-driver`。其入口必须默认导出一个创建该驱动的函数。
+
+## 哪里出了问题？
+集合存储驱动的入口必须是包说明符或模块 URL，模块的默认导出必须是一个返回驱动的函数。驱动必须实现 `openWriter()` 和 `openReader()`，且 `openWriter()` 返回的写入器必须实现 `write()` 和 `commit()`。

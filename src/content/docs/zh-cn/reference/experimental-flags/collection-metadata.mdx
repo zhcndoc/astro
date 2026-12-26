@@ -1,0 +1,472 @@
+---
+title: 实验性集合元数据
+sidebar:
+  label: 集合元数据
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+i18nReady: true
+---
+
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+<p>
+
+**类型：** `boolean`<br />
+**默认值：** `false`<br />
+<Since v="7.5.0" />
+</p>
+
+允许列出项目中的[内容集合](/zh-cn/guides/content-collections/)及其描述符。描述符是由加载器或你自己附加到集合上的数据。
+
+要读取某个集合，代码需要知道它的名称，例如 `getCollection('docs')`。在你自己的项目中，这很方便，因为名称是你自己选的。但文档主题这样的库无法事先知道你为集合取了什么名字。
+
+启用这个标志后，库可以向 Astro 获取集合列表，通过读取描述符找到它需要的集合。
+
+## 基本用法
+
+<Steps>
+
+1. 在 Astro 配置中添加 `experimental.collectionMetadata` 标志：
+
+    ```js title="astro.config.mjs" ins={5}
+    import { defineConfig } from 'astro/config';
+
+    export default defineConfig({
+      experimental: {
+        collectionMetadata: true,
+      },
+    });
+    ```
+
+2. 使用 `defineCollection()` 的 [`descriptors` 选项](#descriptors)为集合添加描述符。下面的示例将 `guides` 集合标记为文档，同时让 `blog` 集合保持不含描述符的状态：
+
+    ```ts title="src/content.config.ts" ins={6}
+    import { defineCollection } from 'astro:content';
+    import { glob } from 'astro/loaders';
+
+    const guides = defineCollection({
+      loader: glob({ pattern: '**/*.md', base: './src/guides' }),
+      descriptors: { myDocs: 'docs' },
+    });
+
+    const blog = defineCollection({
+      loader: glob({ pattern: '**/*.md', base: './src/blog' }),
+    });
+
+    export const collections = { guides, blog };
+    ```
+
+    加载器也可以为每个使用它的集合添加描述符。参见[集合描述符](#collection-descriptors)。
+
+3. 调用 `astro:content` 中的 [`getCollectionsMetadata()`](#getcollectionsmetadata)，获取集合及其描述符的列表：
+
+    ```ts
+    import { getCollectionsMetadata } from 'astro:content';
+
+    const collections = await getCollectionsMetadata();
+    // [
+    //   { name: 'guides', type: 'build-time', loader: { name: 'glob-loader' }, descriptors: { myDocs: 'docs' } },
+    //   { name: 'blog', type: 'build-time', loader: { name: 'glob-loader' }, descriptors: {} },
+    // ]
+    ```
+
+4. 要找到包含特定描述符的集合，可以先过滤列表，然后按名称读取各个集合：
+
+    ```ts
+    import { getCollection, getCollectionsMetadata } from 'astro:content';
+
+    const docs = (await getCollectionsMetadata())
+      .filter((collection) => collection.type === 'build-time')
+      .filter((collection) => collection.descriptors.myDocs === 'docs');
+
+    for (const { name } of docs) {
+      const entries = await getCollection(name);
+    }
+    ```
+
+</Steps>
+
+## 集合元数据包含什么
+
+列表中的每一项都描述一个集合，包含以下信息：
+
+- 集合的 `name`，即调用 `getCollection()` 时使用的名称；
+- 集合的 `type`：`src/content.config.ts` 中定义、在构建时加载的集合为 `'build-time'`，`src/live.config.ts` 中定义、在每次有人访问页面时加载的集合为 `'live'`；
+- 集合的 `loader` 名称；
+- 集合的 `descriptors`。
+
+列表中不会包含集合的条目。
+
+<span id="collection-descriptors"></span>
+
+## 集合描述符
+
+描述符是附加到集合上的对象属性。它的值必须[可以序列化为 JSON](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#description)。你可以在以下位置定义描述符：
+
+- 在集合的加载器中通过 [`descriptors`](#loaderdescriptors) 选项定义。
+- 在集合的配置中通过 `defineCollection()` 和 `defineLiveCollection()` 的 [`descriptors` 选项](#descriptors)定义。
+
+:::note
+如果集合及其加载器都定义了描述符，Astro 会对它们进行浅合并，集合中定义的数据优先：
+
+```ts title="src/content.config.ts"
+// The loader adds { myDocs: 'docs', version: 1 }
+const api = defineCollection({
+  loader: docsLoader('./src/api'),
+  descriptors: { myDocs: 'api', section: 'api' },
+});
+
+// getCollectionsMetadata() returns:
+// descriptors: { myDocs: 'api', version: 1, section: 'api' }
+```
+:::
+
+### 描述符的命名
+
+与 [`Astro.locals`](/en/reference/api-reference/#locals) 一样，请为描述符选择唯一的键，以免与其他库的描述符冲突。如果你正在编写库，请使用一个以库名命名的描述符，如 `myDocs` 或 `starlight`，然后将集合种类写入它的值中，如 `'docs'`、`'api'`、`'changelog'` 等。这样，你的库只需使用一个键就能标记多种集合。
+
+<span id="type-safety"></span>
+
+## 类型安全
+
+`Loader` 类型接受一个泛型参数，你可以用它定义描述符的类型：
+
+```ts title="src/loaders/docs-loader.ts" ins="<{ myDocs: 'docs' }>"
+import { glob, type Loader } from 'astro/loaders';
+
+export function docsLoader(base: string): Loader<{ myDocs: 'docs' }> {
+  return {
+    ...glob({ pattern: '**/*.md', base }),
+    name: 'docs-loader',
+    descriptors: { myDocs: 'docs' },
+  };
+}
+```
+
+实时加载器也可以通过 `LiveLoader` 的最后一个类型参数进行同样的定义。
+
+`getCollectionsMetadata()` 返回每个集合的描述符及其类型，它们来自加载器和配置的合并结果。你可以读取任意集合上的描述符，即使该集合没有设置它也可以。对于已知设置了该描述符的集合，`collection.descriptors.myDocs` 的类型为 `'docs'`。
+
+当检查的是 `collection.descriptors.myDocs` 这样的嵌套值时，TypeScript 无法通过 `filter()` 收窄列表的类型。要确定找到了哪些集合，并在读取它们时获得带类型的条目，请使用 [`CollectionMetadataWith`](#collectionmetadatawith) 类型编写类型守卫。它会保留具有你指定的描述符的集合，你还可以选择限定一种集合类型：
+
+```ts title="src/docs.ts" ins="isDocsCollection"
+import {
+  type CollectionMetadata,
+  type CollectionMetadataWith,
+  getCollection,
+  getCollectionsMetadata,
+} from 'astro:content';
+
+type DocsCollection = CollectionMetadataWith<{ myDocs: 'docs' }, 'build-time'>;
+
+function isDocsCollection(collection: CollectionMetadata): collection is DocsCollection {
+  return collection.type === 'build-time' && collection.descriptors.myDocs === 'docs';
+}
+
+for (const { name } of (await getCollectionsMetadata()).filter(isDocsCollection)) {
+  // Typed as the entries of the collections marked as docs
+  const entries = await getCollection(name);
+}
+```
+
+## 在集成中使用集合
+
+集成可以在两个时机操作集合，分别是 Astro 加载集合之前和构建完成之后。
+
+### Astro 加载集合之前
+
+Astro 读取 `src/content.config.ts` 后、任何加载器运行前，[`astro:collections:resolved` 钩子](#astrocollectionsresolved)就会收到构建时集合的元数据。库可以使用该钩子为它识别的集合进行设置：
+
+```ts title="my-docs/integration.ts"
+import type { AstroIntegration } from 'astro';
+
+export default function myDocs(): AstroIntegration {
+  return {
+    name: 'my-docs',
+    hooks: {
+      'astro:collections:resolved': ({ collections, logger }) => {
+        const docs = collections.filter((collection) => collection.descriptors.myDocs === 'docs');
+        logger.info(`Found ${docs.length} docs collections`);
+      },
+    },
+  };
+}
+```
+
+该钩子会在 `astro:config:done` 之后调用：
+
+- **构建时**，每次构建都会在 `astro:build:start` 之前调用它。此时 Vite 尚未加载网站的任何文件，因此集成可以利用集合信息，提前准备由其 Vite 插件提供的内容（例如虚拟模块）。此前加载的文件只有 `src/content.config.ts` 导入的文件，Astro 读取配置时会加载它们。
+- **开发时**，该钩子会在 `astro:server:setup` 之后、`astro:server:start` 之前调用，并且每次更改 `src/content.config.ts` 时都会再次调用。
+
+这里不包括实时集合，因为 Astro 在这个阶段不会读取 `src/live.config.ts`。
+
+### 构建完成后
+
+启用此标志后，[`astro:build:done` 钩子](/en/reference/integrations-reference/#astrobuilddone)会收到 [`collections`](#collections-in-astrobuilddone)，其中包含构建时集合的元数据和条目。网站构建完成后，库可以用它检查或处理内容。
+
+`collections.entries()` 以普通数据的形式返回条目。图像和对其他条目的引用不会被解析，你也无法渲染这些条目。每次调用只读取一个集合，完成后不会保留任何内容，因此每次读取一个集合可以减少内存占用。下面的示例统计每个文档集合的页面数量：
+
+```ts title="my-docs/integration.ts"
+'astro:build:done': async ({ collections, logger }) => {
+  // Both are only present when the experimental flag is enabled
+  if (!collections.metadata || !collections.entries) return;
+  const docs = collections.metadata.filter((collection) => collection.descriptors.myDocs === 'docs');
+  for (const { name } of docs) {
+    // The titles are enough, so the entries are read without their content
+    const entries = await collections.entries(name, { content: false });
+    logger.info(`${name}: ${entries.length} pages`);
+  }
+},
+```
+
+## Markdown 插件
+
+Markdown 插件处理条目时，可以判断它属于哪个集合。remark 和 rehype 插件可以在 `file.data.astro.collection` 中找到集合元数据，[Sätteri](/zh-cn/reference/markdown-processors/satteri/) 插件则可以在 `ctx.data.astro.collection` 中找到。
+
+下面的 remark 插件只修改标记为 `docs` 的集合中的条目：
+
+```js title="my-docs/remark-plugin.js"
+export function remarkMyDocs() {
+  return (tree, file) => {
+    if (file.data.astro?.collection?.descriptors.myDocs !== 'docs') return;
+    // Change the entries of docs collections here
+  };
+}
+```
+
+在以下情况下会设置 `file.data.astro.collection`：
+
+- 通过 `glob()` 加载器加载的 Markdown 文件；
+- 加载器使用 [`renderMarkdown()`](/en/reference/content-loader-reference/#loadercontextrendermarkdown) 渲染的 Markdown；
+- MDX 文件；
+- 使用 `deferRender: true` 加载的 Markdown。
+
+在以下情况下，它的值为 `undefined`：
+
+- 不属于任何集合的 Markdown；
+- 由多个集合使用的文件，因为 Astro 只会为这些集合将该文件转换一次 HTML；
+- 实时集合，因为它们的加载器会自行渲染内容。
+
+## 限制
+
+- `astro:collections:resolved` 不包含实时集合。Astro 在加载集合之前不会读取 `src/live.config.ts`。
+- 描述符是一种约定。只有库和加载器就描述符的名称及值达成一致，库才能通过描述符识别集合。
+- 渲染后的 Markdown 可能会保留旧的描述符。在 `src/content.config.ts`、Astro 配置或 Astro 版本发生变化之前，Astro 会在多次构建间复用 Markdown 条目的 HTML。如果库在更新中更改了加载器的描述符，对于已经渲染过的条目，Markdown 插件看到的仍是旧描述符。运行 `astro build --force` 即可重新渲染。
+
+## 集合元数据 API 参考
+
+### 元数据函数和类型
+
+以下 API 可以从 [`astro:content`](/zh-cn/reference/modules/astro-content/) 导入。
+
+#### `getCollectionsMetadata()`
+
+<p>
+
+**类型：** <code>() => Promise&lt;<a href="#collectionmetadata">CollectionMetadata</a>[]&gt;</code><br />
+<Since v="7.5.0" />
+</p>
+
+返回项目中所有集合的元数据。未启用 `experimental.collectionMetadata` 标志时会抛出错误。
+
+#### `CollectionMetadata`
+
+<p>
+
+**类型：** `{ name: string; type: 'build-time' | 'live'; loader: { name: string }; descriptors: Record<string, JSONValue> }`<br />
+<Since v="7.5.0" />
+</p>
+
+`CollectionMetadata` 为项目中的每个集合提供一个变体，包含该集合确切的 `name` 和 `descriptors`。例如，假设有一个标记为文档的 `guides` 集合和一个 `blog` 集合：
+
+```ts
+type CollectionMetadata =
+  | { name: 'guides'; type: 'build-time'; loader: { name: string }; descriptors: { myDocs: 'docs' } }
+  | { name: 'blog'; type: 'build-time'; loader: { name: string }; descriptors: {} };
+```
+
+##### `CollectionMetadata.name`
+
+<p>
+
+**类型：** `string`
+</p>
+
+集合名称，与调用 `getCollection()` 或 `getLiveCollection()` 时使用的名称一致。
+
+##### `CollectionMetadata.type`
+
+<p>
+
+**类型：** `'build-time' | 'live'`
+</p>
+
+指明该集合是在 `src/content.config.ts` 中定义的构建时集合，还是在 `src/live.config.ts` 中定义的实时集合。
+
+##### `CollectionMetadata.loader`
+
+<p>
+
+**类型：** `{ name: string }`
+</p>
+
+集合的加载器。它的 `name` 是加载器的 [`name`](/en/reference/content-loader-reference/#loadername)，如果加载器定义为函数，则为 `'inline'`。
+
+##### `CollectionMetadata.descriptors`
+
+<p>
+
+**类型：** `Record<string, JSONValue>`
+</p>
+
+集合的描述符，由加载器和集合配置各自的描述符合并而成。两者设置同一个描述符时，以配置为准。
+
+#### `CollectionMetadataWith`
+
+<p>
+
+**类型：** `CollectionMetadataWith<D extends CollectionDescriptors, T extends 'build-time' | 'live' = 'build-time' | 'live'>`<br />
+<Since v="7.5.0" />
+</p>
+
+具有描述符 `D` 的集合的 [`CollectionMetadata`](#collectionmetadata)。如果设置了 `T`，则集合还必须属于 `T` 类型。可在类型守卫中使用它，配合 `filter()` 收窄 [`getCollectionsMetadata()`](#getcollectionsmetadata) 返回的结果，参见[类型安全](#type-safety)。
+
+### 定义描述符
+
+以下属性为 [`Loader` 对象](/en/reference/content-loader-reference/#the-loader-object)以及 [`defineCollection()`](/en/reference/modules/astro-content/#definecollection) 和 [`defineLiveCollection()`](/en/reference/modules/astro-content/#definelivecollection) 的选项添加了描述符。
+
+#### `Loader.descriptors`
+
+<p>
+
+**类型：** `Record<string, JSONValue>`<br />
+<Since v="7.5.0" />
+</p>
+
+[加载器](/en/reference/content-loader-reference/#the-loader-object)和实时加载器的可选属性。它为使用该加载器的每个集合添加描述符。
+
+通过 `Loader` 的类型参数（如 `Loader<{ myDocs: 'docs' }>`），或 `LiveLoader` 的最后一个类型参数声明这些描述符的类型。
+
+#### `descriptors`
+
+<p>
+
+**类型：** `Record<string, JSONValue>`<br />
+<Since v="7.5.0" />
+</p>
+
+`defineCollection()` 和 `defineLiveCollection()` 的一个选项，用于为集合添加描述符。Astro 会将这些描述符与加载器的描述符进行浅合并。键相同时以集合的描述符为准。
+
+### 集成和插件使用的类型
+
+以下类型可以从 `astro` 模块导入。
+
+#### `AnyCollectionMetadata`
+
+<p>
+
+**类型：** `{ name: string; type: 'build-time' | 'live'; loader: { name: string }; descriptors: Record<string, JSONValue> }`<br />
+<Since v="7.5.0" />
+</p>
+
+描述任意集合，不包含其中的条目。集成和 Markdown 插件接收此类型，因为已发布的包无法获知项目中有哪些集合。其 `name` 的类型为 `string`，而 `descriptors` 没有具体的类型信息。
+
+在项目代码中，请改用 `astro:content` 中的 [`CollectionMetadata`](#collectionmetadata)。该类型为每个集合提供一个变体，包含该集合确切的 `name` 和 `descriptors`，也可以传入需要 `AnyCollectionMetadata` 的位置。
+
+### 集成钩子
+
+以下钩子和钩子选项已添加到[集成钩子](/en/reference/integrations-reference/#hooks)中。
+
+#### `astro:collections:resolved`
+
+<p><Since v="7.5.0" /></p>
+
+**上一个钩子：** 构建时为 [`astro:config:done`](/en/reference/integrations-reference/#astroconfigdone)，开发时为 [`astro:server:setup`](/en/reference/integrations-reference/#astroserversetup)
+
+**下一个钩子：** 构建时为 [`astro:build:start`](/en/reference/integrations-reference/#astrobuildstart)，开发时为 [`astro:server:start`](/en/reference/integrations-reference/#astroserverstart)
+
+**调用时机：** Astro 读取 `src/content.config.ts` 之后、任何加载器运行之前。构建期间，每次构建都会在 Vite 加载网站文件之前调用，只有 `src/content.config.ts` 导入的文件除外。开发期间，每次更改 `src/content.config.ts` 都会调用。
+
+**用途：** 在加载集合前，为集成识别的集合进行设置，例如准备虚拟模块的内容。
+
+```ts
+'astro:collections:resolved'?: (options: {
+  collections: AnyCollectionMetadata[];
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+##### `collections`
+
+<p>
+
+**类型：** [`AnyCollectionMetadata[]`](#anycollectionmetadata)
+</p>
+
+构建时集合的元数据。每个集成都收到一份独立的副本。
+
+##### `logger`
+
+<p>
+
+**类型：** [`AstroIntegrationLogger`](/en/reference/integrations-reference/#astrointegrationlogger)
+</p>
+
+Astro 集成日志记录器的实例，用于写入日志。
+
+<span id="collections-in-astrobuilddone"></span>
+
+#### `astro:build:done` 中的 `collections`
+
+<p>
+
+**类型：** <code>\{ metadata?: <a href="#anycollectionmetadata">AnyCollectionMetadata</a>[]; entries?: (name: string, options?: \{ content?: boolean \}) => Promise&lt;<a href="/en/reference/content-loader-reference/#dataentry">DataEntry</a>[]&gt; \}</code><br />
+<Since v="7.5.0" />
+</p>
+
+启用此标志后，[`astro:build:done` 钩子](/en/reference/integrations-reference/#astrobuilddone)会收到 `collections` 选项，其中包含构建时集合的元数据和条目。
+
+启用[实验性集合存储驱动标志](/en/reference/experimental-flags/collection-storage-drivers/#collections-in-astrobuilddone)后，同一个 `collections` 选项还会列出构建的快照。
+
+##### `collections.metadata`
+
+<p>
+
+**类型：** [`AnyCollectionMetadata[]`](#anycollectionmetadata)
+</p>
+
+构建时集合的元数据。每个集成都收到一份独立的副本。
+
+##### `collections.entries()`
+
+<p>
+
+**类型：** <code>(name: string, options?: \{ content?: boolean \}) => Promise&lt;<a href="/en/reference/content-loader-reference/#dataentry">DataEntry</a>[]&gt;</code>
+</p>
+
+返回构建时集合中的条目，内容与构建保存时一致。对于实时集合以及不对应任何集合的名称，返回空数组。
+
+条目为普通数据，图像及对其他条目的引用不会被解析，且无法渲染。使用 `{ content: false }` 时，返回的条目不包含 `body` 和 `rendered`。
+
+每次调用都会从磁盘读取集合、返回新对象，结束后不保留任何内容。
+
+### Markdown 插件数据
+
+[Markdown 处理器插件](/en/guides/markdown-content/#markdown-processor-plugins)可以使用以下数据。
+
+#### `file.data.astro.collection`
+
+<p>
+
+**类型：** <code><a href="#anycollectionmetadata">AnyCollectionMetadata</a> | undefined</code><br />
+<Since v="7.5.0" />
+</p>
+
+条目所属集合的元数据，供 remark 和 rehype 插件使用。在 Sätteri 插件中，对应的属性为 `ctx.data.astro.collection`。
+
+对于不属于任何集合的 Markdown、多个集合使用的文件和实时集合，它的值为 `undefined`。
+
+<ReadMore>欢迎在[增强内容集合的 RFC](https://github.com/withastro/roadmap/pull/1459) 中分享你对该功能的反馈。</ReadMore>

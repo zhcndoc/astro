@@ -1,0 +1,11 @@
+---
+title: Cannot delete the snapshot of the current build.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/runtime/src/internal/core/errors/errors-data.ts
+---
+
+> **错误消息示例：**<br/>
+无法删除快照 `a1b2c3`，因为本次构建生成的服务器需要读取它。
+
+## 哪里出了问题？
+某个集成尝试在 `astro:build:done` 钩子中删除当前构建写入的集合存储快照。本次构建生成的服务器需要读取此快照，删除它会导致部署无法正常运行。

@@ -1,6 +1,6 @@
 ---
 title: 使用 API 路由构建表单
-description: 了解如何使用 JavaScript 发送表单到 API 路由。
+description: 了解如何使用 JavaScript 将表单提交的数据发送到端点。
 i18nReady: true
 type: recipe
 ---
@@ -14,7 +14,7 @@ import PackageManagerTabs from "~/components/tabs/PackageManagerTabs.astro";
 
 ## 前期准备
 
-- 一个带有 [用于按需渲染的适配器](/zh-cn/guides/on-demand-rendering/) 的项目
+- 一个安装了支持[按需渲染](/zh-cn/guides/on-demand-rendering/)的适配器的 Astro 项目。
 - 安装一个集成的 [UI 框架](/zh-cn/guides/framework-components/)
 
 ## 操作步骤
@@ -139,7 +139,7 @@ import PackageManagerTabs from "~/components/tabs/PackageManagerTabs.astro";
           </label>
           <label>
             Message
-            <textarea id="message" name="message" required />
+            <textarea id="message" name="message" required></textarea>
           </label>
           <button>Send</button>
         </form>
@@ -168,7 +168,6 @@ import PackageManagerTabs from "~/components/tabs/PackageManagerTabs.astro";
       </Fragment>
 
     </UIFrameworkTabs>
-
 
 3. 创建一个函数以接受提交事件（submit event），然后将其作为 `submit` 事件处理器传递给你的表单。
 
@@ -262,8 +261,8 @@ import PackageManagerTabs from "~/components/tabs/PackageManagerTabs.astro";
         ```
       </Fragment>
       <Fragment slot="solid">
-        ```tsx title="src/components/FeedbackForm.tsx" "/api/feedback" add={1, 3-9, 13-19, 36} add="onSubmit={submit}" "formData" "e.preventDefault();"
-        import { createSignal, createResource, Suspense } from "solid-js";
+        ```tsx title="src/components/FeedbackForm.tsx" "/api/feedback" add={1, 3-10, 13-23, 40} add="onSubmit={submit}" "formData" "e.preventDefault();"
+        import { createSignal, createMemo, Loading } from "solid-js";
 
         async function postFormData(formData: FormData) {
           const response = await fetch("/api/feedback", {
@@ -276,7 +275,11 @@ import PackageManagerTabs from "~/components/tabs/PackageManagerTabs.astro";
 
         export default function Form() {
           const [formData, setFormData] = createSignal<FormData>();
-          const [response] = createResource(formData, postFormData);
+          const response = createMemo(() => {
+            const data = formData();
+            if (!data) return;
+            return postFormData(data);
+          });
 
           function submit(e: SubmitEvent) {
             e.preventDefault();
@@ -298,7 +301,7 @@ import PackageManagerTabs from "~/components/tabs/PackageManagerTabs.astro";
                 <textarea id="message" name="message" required />
               </label>
               <button>Send</button>
-              <Suspense>{response() && <p>{response().message}</p>}</Suspense>
+              <Loading>{response() && <p>{response().message}</p>}</Loading>
             </form>
           );
         }
@@ -333,14 +336,14 @@ import PackageManagerTabs from "~/components/tabs/PackageManagerTabs.astro";
           </label>
           <label>
             Message
-            <textarea id="message" name="message" required />
+            <textarea id="message" name="message" required></textarea>
           </label>
           <button>Send</button>
           {#if responseMessage}
             <p>{responseMessage}</p>
           {/if}
         </form>
-            ```
+        ```
       </Fragment>
       <Fragment slot="vue">
         ```vue title="src/components/FeedbackForm.vue" "/api/feedback" add={1-16, 33} "formData" "e.preventDefault();"

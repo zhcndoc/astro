@@ -21,7 +21,6 @@ Astro 通过使用一个 [中间件](/zh-cn/guides/middleware/) 来实现其路�
 
 你也可以选择[在 Astro 的 i18n 中间件之外，添加你自己的 i18n 逻辑](#manual)，这样你可以在仍然能访问 `astro:i18n` 辅助函数的同时，对你的路由有更多的控制权。
 
-
 ## 配置 i18n 路由
 
 所有支持的语言列表（[`locales`](/zh-cn/reference/configuration-reference/#i18nlocales)）和默认语言（[`defaultLocale`](/zh-cn/reference/configuration-reference/#i18ndefaultlocale)）（必须是 `locales` 语言列表中的之一）都必须在一个 `i18n` 配置对象中指定。此外，你还可以配置更具体的路由和回退行为，以匹配你想要的 URL。
@@ -58,7 +57,6 @@ export default defineConfig({
 :::note
 本地化文件夹不需要位于 `/pages/` 文件夹的根目录。
 :::
-
 
 ### 创建链接
 
@@ -101,7 +99,6 @@ Astro 的内置基于文件的路由系统会根据你在 `src/pages/` 中的文
 
 - `"prefixDefaultLocale: true"`：所有 URL，包括你的默认语言，都会有 `/[locale]/` 前缀。
 
-
 #### `prefixDefaultLocale: false`
 
 ```js title="astro.config.mjs" ins={7}
@@ -134,7 +131,6 @@ export default defineConfig({
 
 - `src/pages/about.astro` 将生成路由 `example.com/about/`
 - `src/pages/fr/about.astro` 将生成路由 `example.com/fr/about/`
-
 
 #### `prefixDefaultLocale: true`
 
@@ -169,15 +165,11 @@ export default defineConfig({
     </FileTree>
 - 没有区域前缀的 URL（例如 `example.com/about/`）将返回 404（未找到）状态码，除非你指定了一个[回退策略](#回退)。
 
-### `redirectToDefaultLocale`
+#### 让首页 URL 不进行重定向
 
-<p><Since v="4.2.0" /></p>
+即使默认语言环境的路由带有前缀，这一行为默认也不会应用到网站的索引页。因此，你可以让首页独立于配置的语言环境结构，除了首页 URL 以外，所有本地化路由都带有前缀。
 
-配置是否将由 `src/pages/index.astro` 生成的首页 URL (`/`) 重定向到 `/<defaultLocale>`。
-
-设置 `prefixDefaultLocale: true` 也会在你的 `routing` 配置对象中自动设置 `redirectToDefaultLocale: true`。默认情况下，必需的 `src/pages/index.astro` 文件将自动重定向到你的默认语言环境的首页。
-
-你可以通过[设置 `redirectToDefaultLocale: false`](/zh-cn/reference/configuration-reference/#i18nroutingredirecttodefaultlocale) 来选择退出此行为。这允许你拥有一个存在于你配置的语言环境文件夹结构之外的站点首页。
+你可以取消这一默认行为，让网站的主 URL 也重定向到带有默认语言环境前缀的本地化路由。设置 `prefixDefaultLocale: true` 后，还可以额外配置 `redirectToDefaultLocale: true`。这样，`src/pages/index.astro` 生成的首页 URL（`/`）就会重定向到 `/[defaultLocale]/`。
 
 ### `manual`
 
@@ -200,7 +192,6 @@ export default defineConfig({
 
 Astro 为你的中间件提供了辅助函数，以便你可以控制自己的默认路由、异常、回退行为、错误捕获等：[`redirectToDefaultLocale()`](/zh-cn/reference/modules/astro-i18n/#redirecttodefaultlocale)、[`notFound()`](/zh-cn/reference/modules/astro-i18n/#notfound) 和 [`redirectToFallback()`](/zh-cn/reference/modules/astro-i18n/#redirecttofallback)：
 
-
 ```js title="src/middleware.js"
 import { defineMiddleware } from "astro:middleware";
 import { redirectToDefaultLocale } from "astro:i18n"; // 在 `manual` 路由下可用的函数
@@ -215,7 +206,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
 #### 中间件函数
 
-[`middleware`](#中间件函数) 函数手动创建 Astro 的 i18n 中间件。这允许你扩展 Astro 的 i18n 路由，而不是完全替换它。
+你可以使用 [`middleware()`](/en/reference/modules/astro-i18n/#middleware) 函数扩展 Astro 的 i18n 路由。这样就能添加自定义逻辑，无需彻底替换 Astro 的 i18n 路由。
 
 你可以将带有 [路由选项](#routing)的 `middleware` 与你自己的中间件结合使用，通过使用 [`sequence`](/zh-cn/reference/modules/astro-middleware/#sequence) 工具来确定顺序运行 `middleware`：
 
@@ -250,15 +241,16 @@ export const onRequest = sequence(
 
 <p><Since v="4.9.0" /></p>
 
-这个路由选项允许你为使用 [`@astrojs/node`](/zh-cn/guides/integrations-guide/node/) 或 [`@astrojs/vercel`](/zh-cn/guides/integrations-guide/vercel/) 适配器并配置了 `site` 的服务端渲染项目，按语言自定义你的域名。
+对于已配置 `site` 并使用 [`@astrojs/node`](/zh-cn/guides/integrations-guide/node/)、[`@astrojs/vercel`](/zh-cn/guides/integrations-guide/vercel/) 或 [`@astrojs/cloudflare`](/zh-cn/guides/integrations-guide/cloudflare/) 适配器的 `server` 渲染项目，此路由选项允许你按语言自定义域名。
 
 添加 `i18n.domains` 来将你支持的任何 `locales` 映射到自定义 url：
 
-```js title="astro.config.mjs" {3-7} ins={14-17}
+```js title="astro.config.mjs" {4-8} ins={15-18}
 import { defineConfig } from "astro/config"
+import node from "@astrojs/node"
 export default defineConfig({
   site: "https://example.com",
-  output: "server", // 必须，没有预渲染的页面
+  output: "server", // required, with no prerendered pages
   adapter: node({
     mode: 'standalone',
   }),
@@ -276,7 +268,7 @@ export default defineConfig({
 })
 ```
 
-所有未映射的 `locales` 将遵循你的 `prefixDefaultLocales` 配置。
+所有未映射的 `locales` 都将遵循你的 `prefixDefaultLocale` 配置。
 
 根据上述配置：
 
@@ -286,6 +278,19 @@ export default defineConfig({
 - 文件 `/about.astro` 将创建 URL `https://example.com/about`。
 
 上述 URL 也将通过 `getAbsoluteLocaleUrl()` 和 `getAbsoluteLocaleUrlList()` 函数返回。
+
+### 限制
+
+此功能有一些限制：
+- 必须设置 `site` 选项。
+- `output` 选项必须设置为 `"server"`。
+- 不能有任何单独的预渲染页面。
+
+Astro 依赖以下头信息以支持此功能：
+- [`X-Forwarded-Host`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Host) 和 [`Host`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Host)。Astro 会优先使用前者，如果不存在，则尝试后者。
+- 服务端请求的 [`X-Forwarded-Proto`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Proto) 和 [`URL#protocol`](https://developer.mozilla.org/en-US/docs/Web/API/URL/protocol)。
+
+请确保你的服务器代理或托管平台能够提供这些信息。无法获取这些请求头将导致返回 404 页面。
 
 ## 回退
 
@@ -344,19 +349,6 @@ export default defineConfig({
 ```
 
 当使用来自 [`astro:i18n` 虚拟模块](/zh-cn/reference/modules/astro-i18n/) 的函数根据你的配置计算有效的 URL 路径时（例如 `getRelativeLocaleUrl()`），[请使用 `path` 作为 `locale` 的值](/zh-cn/reference/modules/astro-i18n/#getlocalebypath)。
-
-#### 限制
-
-此功能有一些限制：
-- 必须设置 `site` 选项。
-- `output` 选项必须设置为 `"server"`。
-- 不能有任何单独的预渲染页面。
-
-Astro 依赖以下头信息以支持此功能：
-- [`X-Forwarded-Host`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Host) 和 [`Host`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Host)。Astro 会优先使用前者，如果不存在，则尝试后者。
-- 服务端请求的 [`X-Forwarded-Proto`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Proto) 和 [`URL#protocol`](https://developer.mozilla.org/en-US/docs/Web/API/URL/protocol)。
-
-请确保你的服务器代理/托管平台能够提供这些信息。获取这些头信息失败将导致一个 404（状态码）页面。
 
 ## 浏览器语言检测
 

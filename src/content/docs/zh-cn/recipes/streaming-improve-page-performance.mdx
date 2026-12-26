@@ -1,11 +1,17 @@
 ---
-title: "使用流式处理来提升页面性能"
+title: "使用流式传输提升页面性能"
 description: "了解如何使用流式处理来提升页面性能"
 type: recipe
 i18nReady: true
 ---
 
-Astro 的 SSR 使用 HTML 流式处理来在组件可用时将其发送到浏览器，以便更快地加载页面。为了进一步提升你的页面性能，你可以策略性地构建你的组件，即通过避免阻塞的数据获取来优化它们的加载速度。
+按需渲染页面时，Astro 会使用 HTML 流式传输，在每个组件就绪时立即将它发送给浏览器，加快页面加载。为了进一步提升页面性能，你可以合理安排组件的构建方式，避免数据获取造成阻塞，从而优化组件加载过程。
+
+## 前置条件
+
+- 一个安装了支持[按需渲染](/zh-cn/guides/on-demand-rendering/)的适配器的 Astro 项目
+
+## 操作步骤
 
 如下的重构示例演示了如何通过将获取调用移动到其他组件，并将它们从阻塞页面渲染的组件中迁移出来，以提高页面性能。
 
@@ -13,6 +19,8 @@ Astro 的 SSR 使用 HTML 流式处理来在组件可用时将其发送到浏览
 
 ```astro title="src/pages/index.astro"
 ---
+export const prerender = false; // Not needed in 'server' mode
+
 const personResponse = await fetch('https://randomuser.me/api/');
 const personData = await personResponse.json();
 const randomPerson = personData.results[0];
@@ -55,6 +63,8 @@ const factData = await factResponse.json();
 
 ```astro title="src/pages/index.astro"
 ---
+export const prerender = false; // Not needed in 'server' mode
+
 import RandomName from '../components/RandomName.astro';
 import RandomFact from '../components/RandomFact.astro';
 ---
@@ -77,6 +87,8 @@ import RandomFact from '../components/RandomFact.astro';
 
 ```astro title="src/pages/index.astro"
 ---
+export const prerender = false; // Not needed in 'server' mode
+
 const personPromise = fetch('https://randomuser.me/api/')
   .then(response => response.json())
   .then(personData => personData.results[0].name.first);

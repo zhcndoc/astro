@@ -1,0 +1,132 @@
+---
+title: 自定义构建产物中的文件名
+description: 了解如何使用 Vite 的 Rolldown 选项更改 Astro 中 JavaScript、CSS 和图像等构建资源的默认命名模式。
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+默认情况下，`astro build` 命令会将[项目源码](/en/basics/project-structure/#src)中的资源（如位于 `src/` 目录中的 JavaScript 和 CSS 文件）构建到 `_astro` 目录下，并使用带哈希值的文件名（如 `_astro/index.DRf8L97S.js`），非常适合长期缓存。
+
+尽管通常没有必要，你仍可以根据需要自定义输出文件名。例如，如果脚本的名称可能会触发广告拦截器（如 `ads.js`），或希望按照特定命名约定来组织资源，这会很有帮助。通过自定义 Rolldown 输出选项，你可以更好地控制项目的构建结构，满足特定的组织或部署要求。
+
+## 前置条件
+
+- 一个现有的 Astro 项目
+
+## 操作步骤
+
+本示例配置 Vite 的 `build.rolldownOptions` 和 `environments.client.build.rolldownOptions`，按以下结构和命名模式输出构建资源：
+-   JavaScript 入口文件（如直接关联页面或布局的脚本）：`dist/js/[name]-[hash].js`
+-   JavaScript 拆分出的代码块（如动态导入的组件或共享模块）：`dist/js/chunks/[name]-[hash].js`
+-   图像：`dist/img/[name]-[hash][extname]`（例如 `dist/img/logo-e5f6g7h8.svg`）
+-   字体：`dist/fonts/[name]-[hash][extname]`（例如 `dist/fonts/myfont-q2w3e4r5.woff2`）
+-   其他资源（如 CSS）：`dist/static/[name]-[hash][extname]`（例如 `dist/static/index-a1b2c3d4.css`）
+
+<Steps>
+
+1.  添加 Vite 的 Rolldown 输出选项。
+
+    修改 `astro.config.mjs`，加入以下配置。你可以在这里使用 Rolldown 的 [`entryFileNames`](https://rolldown.rs/reference/Interface.OutputOptions#entryfilenames)、[`chunkFileNames`](https://rolldown.rs/reference/Interface.OutputOptions#chunkfilenames) 和 [`assetFileNames`](https://rolldown.rs/reference/Interface.OutputOptions#assetfilenames) 为资源定义自定义命名模式：
+
+    ```javascript title="astro.config.mjs" ins={3-11, 15-36}
+    import { defineConfig } from 'astro/config';
+
+    function assetFileNames({ names }) {
+      const [fileName] = names;
+      // Remove the extension and the suffix of page styles (e.g. `index@_@astro.css`)
+      const name = fileName.split('@_@')[0].replace(/\.[^.]+$/, '');
+      let folder = 'static';
+      if (/\.(avif|gif|jpe?g|png|svg|webp)$/.test(fileName)) folder = 'img';
+      if (/\.(otf|ttf|woff2?)$/.test(fileName)) folder = 'fonts';
+      return `${folder}/${name}-[hash][extname]`;
+    }
+
+    export default defineConfig({
+      // ...
+      vite: {
+        build: {
+          rolldownOptions: {
+            output: {
+              assetFileNames,
+            },
+          },
+        },
+        environments: {
+          client: {
+            build: {
+              rolldownOptions: {
+                output: {
+                  entryFileNames: 'js/[name]-[hash].js',
+                  chunkFileNames: 'js/chunks/[name]-[hash].js',
+                  assetFileNames,
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    ```
+
+    这个示例使用了以下文件名占位符：
+    *   `[name]`：文件的原始名称（不含扩展名和路径）。
+    *   `[hash]`：根据文件内容生成的哈希值，是使缓存失效的关键。你也可以指定长度，例如 `[hash:8]`。这样，更新资源时文件名就会改变，迫使浏览器下载新版本，避免使用过期的缓存版本。
+    *   `[extname]`：文件原来的扩展名，包含开头的点（例如 `.js`、`.css`、`.svg`）。
+
+    <ReadMore>
+    这些选项可用的完整占位符列表和高级模式，请参阅 [Rolldown 输出选项](https://rolldown.rs/reference/Interface.OutputOptions)。
+    </ReadMore>
+
+2.  构建项目。
+
+    由于这些文件名自定义设置只对生产构建产物生效，你需要运行项目的构建命令：
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm run build
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm run build
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn run build
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+3. 构建完成后，请检查[输出目录](/en/reference/configuration-reference/#outdir)（默认为 `dist/`）。
+
+    确认项目 `src` 中的构建资源按照新的模式命名和组织。（[你的 `public/` 目录](/en/basics/project-structure/#public)中的文件会直接复制到输出目录，不受这些命名选项影响。）
+
+    根据项目的具体内容，构建目录现在看起来可能与以下示例类似：
+
+    <FileTree>
+    - dist/
+      - js/
+        - index.astro_astro_type_script_index_0_lang-a1b2c3d4.js
+        - chunks/
+          - common-e5f6g7h8.js
+      - img/
+        - logo-i9j0k1l2.png
+      - fonts/
+        - myfont-q2w3e4r5.woff2
+      - static/
+        - index-m3n4o5p6.css
+      - index.html
+      - about/
+        - index.html
+      - ...（其他 HTML 文件和公共资源）
+    </FileTree>
+
+    如果项目使用了[适配器](/en/guides/on-demand-rendering/#server-adapters)，这些文件位于[配置的 `build.client`](/en/reference/configuration-reference/#buildclient) 目录中。还要注意，这些选项不适用于来自[字体 API](/zh-cn/guides/fonts/) 的字体文件，它们会写入 `_astro/fonts/`。
+
+</Steps>

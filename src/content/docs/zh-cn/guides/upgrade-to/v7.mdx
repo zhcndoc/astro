@@ -1,0 +1,437 @@
+---
+title: 升级到 Astro v7
+description: 如何将你的项目升级到 Astro v7.0。
+sidebar:
+  label: v7.0
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro'
+import SourcePR from '~/components/SourcePR.astro'
+
+:::tip[正在使用编程智能体？]
+复制以下提示词来升级你的项目：
+
+```
+Upgrade my Astro project to v7. Follow the migration guide at
+https://docs.astro.build/en/guides/upgrade-to/v7/
+```
+:::
+
+本指南将帮助你从 Astro v6 迁移到 Astro v7。
+
+需要先将较旧的项目升级到 v6 吗？请参阅我们的[旧版本迁移指南](/zh-cn/guides/upgrade-to/v6/)。
+
+需要查阅 v6 文档？请访问[旧版文档站（不再维护的 v6 快照）](https://v6.docs.astro.build/)。
+
+## 升级 Astro
+
+使用包管理器将项目中的 Astro 更新到最新版本：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # Upgrade Astro and official integrations together
+  npx @astrojs/upgrade
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # Upgrade Astro and official integrations together
+  pnpm dlx @astrojs/upgrade
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # Upgrade Astro and official integrations together
+  yarn dlx @astrojs/upgrade
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+如有需要，你还可以[手动升级 Astro 集成](/en/guides/integrations/#manual-upgrading)。项目中的其他依赖也可能需要升级。
+
+:::note[需要继续吗？]
+升级 Astro 后，你可能完全不需要对项目做任何更改！
+
+不过，如果发现错误或异常行为，请查看下方的变更，找出项目中可能需要更新的地方。
+:::
+
+Astro v7.0 包含[潜在的破坏性变更](#other-breaking-changes)，还移除了一些先前已弃用的功能。
+
+如果升级到 v7.0 后项目无法正常运行，请查看本指南，了解所有破坏性变更及更新代码库的具体方法。
+
+完整的发行说明请参阅 [Astro 更新日志](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md)。
+
+## 依赖升级
+
+### Vite 8
+
+Astro v7.0 将开发服务器和生产打包工具升级到了 [Vite 8](https://vite.dev/blog/announcing-vite8)。
+
+#### 我应该怎么做？
+
+如果你使用了 Vite 特有的插件、配置或 API，请查阅 [Vite 8 迁移指南](https://vite.dev/guide/migration)，了解相关的破坏性变更，并按需升级项目。
+
+Vite 8 还更改了压缩 CSS 的方式，这可能导致生产环境的 CSS 丢失浏览器厂商前缀。了解如何更新项目以[保留对旧版厂商前缀的支持](#changed-vendor-prefixes-in-production-css)。
+
+大多数 Astro 用户无需修改项目代码即可升级。此项破坏性变更主要影响依赖 Vite 内部实现的 Astro 集成和插件。
+
+## 移除的实验性标志
+
+实验性标志允许你选择启用仍处于早期开发阶段的功能。以下实验性标志已在 Astro 7.0 中移除，相应功能现已稳定，或已成为新的默认行为。
+
+如果你以前使用了这些实验性标志，请将它们从 Astro 配置中移除：
+
+```js del={5-16} ins={18-24} title="astro.config.mjs"
+import { defineConfig, logHandlers, memoryCache } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    logger: logHandlers.json({ pretty: true }),
+    queuedRendering: {
+      enabled: true,
+    },
+    rustCompiler: true,
+    advancedRouting: true,
+    cache: {
+      provider: memoryCache(),
+    },
+    routeRules: {
+      '/blog/[...path]': { maxAge: 300, swr: 60 },
+    },
+  },
+  logger: logHandlers.json({ pretty: true }),
+  cache: {
+    provider: memoryCache(),
+  },
+  routeRules: {
+    '/blog/[...path]': { maxAge: 300, swr: 60 },
+  },
+})
+```
+
+### 已稳定的实验性功能
+
+- `logger`：请参阅[日志记录器配置参考](/en/reference/configuration-reference/#logger-options)，详细了解日志选项。
+
+- `queuedRendering`：队列渲染现已成为默认行为。所有项目都能享受性能提升，无需进行任何操作即可启用此功能。
+
+- `rustCompiler`：基于 Rust 的 Astro 编译器已成为默认且唯一的编译器，取代了之前基于 Go 的编译器。有关 [Rust 编译器](#changed-rust-compiler)可能影响你的项目的破坏性变更，请参阅下文。
+
+- `advancedRouting`：高级路由现在默认启用。请参阅[高级路由指南](/en/guides/routing/#advanced-routing)了解用法。请注意，`src/fetch.ts` 现在是[保留文件名](#reserved-srcfetchts-filename)。
+
+- `cache`：请参阅[新的路由缓存指南](/zh-cn/guides/caching/)，详细了解如何在项目中配置缓存。
+
+## 默认行为的变化
+
+Astro v7.0 的部分默认行为发生了变化，你可能需要更新项目代码来适应这些变化。
+
+大多数情况下，你只需检查现有项目的部署，确认它仍按预期运行，并在必要时更新代码。某些情况下，可能有配置选项让你继续使用之前的默认行为。
+
+<span id="changed-rust-compiler"></span>
+
+### 已更改：Rust 编译器
+
+<SourcePR number="16462" title="feat!: make Rust compiler the default and only compiler" />
+
+在 Astro v6.x 中，Astro 默认使用基于 Go 的编译器编译 `.astro` 文件。你可以通过实验性标志 `rustCompiler` 启用基于 Rust 的编译器。
+
+Astro v7.0 用新的 Rust 编译器替换了原来的 Go 编译器。新编译器速度更快，但**对无效的 HTML 语法也更严格**。以前构建时没有报错的模板现在可能会构建失败。
+
+Rust 编译器强制执行以下两项关键变更：
+
+1. **未闭合的标签现在会导致错误。** 以前的编译器会默许未闭合的 HTML 标签和组件标签。Rust 编译器要求所有非空元素都有匹配的结束标签。
+
+2. **不再自动纠正语义无效的 HTML。** 原来的编译器会自动调整无效 HTML 的顺序或结构，以符合 [HTML 解析规范](https://html.spec.whatwg.org/multipage/parsing.html)（例如，将不允许出现在 `<p>` 标签内的块级元素移出该标签）。Rust 编译器不会尝试修正标记，它会原样传递标记，交由浏览器处理。这可能使以前被“容忍”的无效标记产生不同的渲染效果。
+
+Rust 编译器处理 CSS 的方式也有所不同，构建结果在视觉上可能出现细微差异：
+
+- **颜色值的序列化方式可能不同。** 构建后的 CSS 中，`rebeccapurple` 等命名颜色可能会变成 `#639` 等十六进制值。这不会改变网站的外观。
+- **`url()` 值可能会添加或去掉引号。** 例如，`url(/path)` 可能变为 `url('/path')`，反之亦然。这不会影响功能。
+
+#### 我应该怎么做？
+
+升级后请运行构建。如果编译器报告意外的标记或未闭合的标签，请补上缺少的结束标签：
+
+```astro del={2} ins={3}
+<!-- Before: unclosed tags that the Go compiler silently accepted -->
+<p>Hello world
+<p>Hello world</p>
+
+<!-- Void elements like <br>, <img>, <input>, and <hr> do not need closing tags -->
+```
+
+```astro del={4-5} ins={7-9}
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout>
+  <p>Content here
+
+<Layout>
+  <p>Content here</p>
+</Layout>
+```
+
+如果升级后渲染的 HTML 发生变化，请检查模板中是否存在先前由编译器自动纠正的无效 HTML 嵌套。例如，在 `<p>` 中放置 `<div>` 是无效的 HTML。原来的编译器会帮你调整结构，但 Rust 编译器不会：
+
+```astro
+<!-- Invalid nesting: <div> is not allowed inside <p> -->
+<!-- The browser will close the <p> early, which may break your layout -->
+<p>
+  <div>This will not be inside the paragraph</div>
+</p>
+
+<!-- Fix: use a valid container instead -->
+<div>
+  <div>This is correctly nested</div>
+</div>
+```
+
+CSS 的差异只涉及表现形式，除非你使用的测试或工具依赖 CSS 字符串的精确匹配，否则无需采取任何操作。
+
+### 已更改：Sätteri 成为默认的 Markdown 处理器
+
+<SourcePR number="16966" title="feat: make Sätteri the default Markdown pipeline" />
+
+Astro 现在使用原生 Markdown 处理流程 [Sätteri](https://satteri.bruits.org/) 渲染 `.md` 和 `.mdx` 文件，替换了之前的 remark/rehype 处理流程。因此，默认情况下不再安装 `@astrojs/markdown-remark`。
+
+#### 我应该怎么做？
+
+如果你没有使用 remark 或 rehype 插件，则无需执行任何操作。现在 Markdown 和 MDX 都会由 Sätteri 渲染，并像以前一样应用 GitHub 风格的 Markdown 和 SmartyPants。
+
+如果你依赖 remark 和 rehype 插件，可以将它们移植为 [Sätteri 的 MDAST 或 HAST 插件](https://satteri.bruits.org/docs/plugins/)。如果你依赖 recma 插件，或尚未准备好或暂时无法移植 remark 和 rehype 插件，则可以[继续使用 `unified()` 处理流程](/en/guides/markdown-content/#setting-up-a-markdown-processor)。
+
+若要继续使用 unified 插件：
+
+<Steps>
+
+1. 安装 `@astrojs/markdown-remark`：
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install @astrojs/markdown-remark
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add @astrojs/markdown-remark
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add @astrojs/markdown-remark
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. [将 `unified()` 设为 Markdown 处理器](/en/guides/markdown-content/#setting-up-a-markdown-processor)：
+
+    ```js title="astro.config.mjs" ins={2,6}
+    import { defineConfig } from 'astro/config';
+    import { unified } from '@astrojs/markdown-remark';
+
+    export default defineConfig({
+      markdown: {
+        processor: unified(),
+      },
+    });
+    ```
+</Steps>
+
+已弃用的 `markdown.remarkPlugins`、`markdown.rehypePlugins` 和 `markdown.remarkRehype` 选项仍然有效，但现在也需要安装 `@astrojs/markdown-remark`。
+
+### 已更改：`compressHTML` 默认使用 JSX 的空白处理方式
+
+<SourcePR number="16965" title="feat: make jsx whitespace handling the default" />
+
+在 Astro v6.x 中，默认采用能识别 HTML 的压缩方式处理空白。这意味着 Astro 会[遵循 HTML 规则](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Text/Whitespace#how_does_html_process_whitespace)，在行内元素之间保留一个空格。
+
+在 Astro v7.0 中，[`compressHTML`](/en/reference/configuration-reference/#compresshtml) 的默认值从 `true` 改为 `'jsx'`。现在，Astro 默认会像 React 等框架一样，按照 JSX 规则移除 HTML 中的空白。
+
+下面的示例在 Astro v7.0 中会渲染为 `helloworld`，而在 Astro v6.x 中则会渲染为 `hello world`：
+
+```astro title="src/components/Example.astro"
+<span>hello</span>
+<em>world</em>
+```
+
+#### 我应该怎么做？
+
+目视检查网站，确认元素之间的空格是否按预期渲染。你可能无需采取其他操作。
+
+如果发现缺少某些空格，请找到使用[行内元素](https://developer.mozilla.org/en-US/docs/Glossary/Inline-level_content)的组件和页面。然后用 `{" "}` 在这些元素之间显式添加空格：
+
+```astro title="src/components/Example.astro" del={1-2} ins={3}
+<span>hello</span>
+<em>world</em>
+<span>hello</span>{" "}<em>world</em>
+```
+
+如果希望保持先前的行为，请将 `compressHTML` 设为 `true`。也可以使用 `compressHTML: false` 保留所有空白。
+
+```js title="astro.config.mjs" ins={4}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  compressHTML: true,
+});
+```
+
+## 已弃用
+
+以下已弃用的功能不再受支持，文档也不再介绍它们。请相应地更新你的项目。
+
+某些已弃用的功能在彻底移除之前可能暂时仍能使用。其他功能可能会静默失效，或抛出错误提示你更新代码。
+
+### 已弃用：从集成包的根目录导入 `getContainerRenderer()`
+
+<SourcePR number="17093" title="fix(integrations): Export container renderers from a dedicated export path to fix bundling issues" />
+
+在 Astro 6.x 中，与容器 API 配合使用的 [`getContainerRenderer()`](/en/reference/container-reference/#adding-a-renderer-through-the-container-api) 辅助函数从官方集成的包根目录（如 `@astrojs/react`）导入。这可能导致打包工具在仅需要容器 API 时，也引入包根目录中无关且仅供构建时使用的导出。
+
+Astro 7.0 弃用了从集成包的根目录导入 `getContainerRenderer()` 的做法，改用专门的 `container-renderer` 入口。
+
+#### 我应该怎么做？
+
+更新容器 API 的导入语句，使用每个官方集成新的 `container-renderer` 入口：
+
+```diff
+- import { getContainerRenderer } from '@astrojs/react';
++ import { getContainerRenderer } from '@astrojs/react/container-renderer';
+```
+
+`@astrojs/react`、`@astrojs/preact`、`@astrojs/solid-js`、`@astrojs/svelte`、`@astrojs/vue` 和 `@astrojs/mdx` 都提供此入口。
+
+## 已移除
+
+以下功能已从代码库中彻底移除，无法再使用。其中一些功能可能在弃用后仍可在你的项目中运行，另一些可能已经静默失效。
+
+仍包含这些已移除功能的项目将无法构建，也不再有配套文档提示你移除这些功能。
+
+### 已移除：`@astrojs/db`
+
+<SourcePR number="17010" title="feat: remove `@astrojs/db`" />
+
+`@astrojs/db` 包已在 Astro v7.0 中移除，不再维护。
+
+#### 我应该怎么做？
+
+从项目的依赖中移除 `@astrojs/db`，使用以下替代方案之一：
+
+- **Node.js 内置的 SQLite**：Node.js 现在内置了 [`node:sqlite`](https://nodejs.org/api/sqlite.html) 模块（自 Node.js v22.5.0 起可用）。如果你使用 Node.js 适配器，且以前使用 `@astrojs/db` 在本地存储 SQLite 数据，这会是个不错的选择。
+
+- **[Drizzle ORM](https://orm.drizzle.team/)**：如果你使用 `@astrojs/db` 是为了使用基于 Drizzle 的模式和查询 API，可以直接将 Drizzle 与它支持的任何数据库搭配使用。
+
+- **其他数据库工具库**：使用适合部署平台的任何数据库工具库（如 [Turso](https://turso.tech/)、[PlanetScale](https://planetscale.com/)、[Neon](https://neon.tech/)）。
+
+### 已移除：公开的 `astro:transitions` 内部实现
+
+<SourcePR number="16725" title="feat: remove deprecated astro:transitions internals" />
+
+在 Astro 6.x 中，`astro:transitions` 和 `astro:transitions/client` 中提供的部分辅助函数已被弃用。
+
+在 Astro 7.0 中，你的项目不能再使用以下 API：
+- `TRANSITION_BEFORE_PREPARATION`
+- `TRANSITION_AFTER_PREPARATION`
+- `TRANSITION_BEFORE_SWAP`
+- `TRANSITION_AFTER_SWAP`
+- `TRANSITION_PAGE_LOAD`
+- `isTransitionBeforePreparationEvent()`
+- `isTransitionBeforeSwapEvent()`
+- `createAnimationScope()`
+
+#### 我应该怎么做？
+
+删除所有出现的 `createAnimationScope()`：
+
+```diff
+-import { createAnimationScope } from 'astro:transitions';
+```
+
+直接使用[生命周期事件名称](/en/reference/modules/astro-transitions/#lifecycle-events)替代其他 API 的所有用法：
+
+```diff
+-import {
+-	TRANSITION_AFTER_SWAP,
+-	isTransitionBeforePreparationEvent,
+-} from 'astro:transitions/client';
+
+-console.log(isTransitionBeforePreparationEvent(event));
++console.log(event.type === 'astro:before-preparation');
+
+-console.log(TRANSITION_AFTER_SWAP);
++console.log('astro:after-swap');
+```
+
+<ReadMore>请参阅[视图过渡路由器 API 参考](/zh-cn/reference/modules/astro-transitions/)，详细了解所有可用的工具函数。</ReadMore>
+
+<span id="other-breaking-changes"></span>
+
+## 其他破坏性变更
+
+以下变更在 Astro v7.0 中属于破坏性变更。这些变更可能提供临时的向后兼容支持，也可能不提供。如果你使用了这些功能，可能需要按照各条目的建议更新代码。
+
+<span id="reserved-srcfetchts-filename"></span>
+
+### 保留文件名：`src/fetch.ts`
+
+<SourcePR number="16877" title="Unflag advanced routing" />
+
+在 Astro v6.x 中，`src/fetch.ts` 没有特殊含义。实验性的高级路由默认使用 `src/app.ts`。
+
+Astro v7.0 默认启用[高级路由](/en/guides/routing/#advanced-routing)。这会将 `src/fetch.ts`（或 `src/fetch.js`）作为特殊文件名，类似于 `src/middleware.ts`。Astro 会自动导入这个文件来配置路由行为。
+
+如果项目中已有一个用作其他用途的 `src/fetch.ts` 文件，Astro 会尝试将它作为高级路由配置来处理。这可能导致意外错误。
+
+#### 我应该怎么做？
+
+如果已有一个与高级路由无关的 `src/fetch.ts` 文件，你有两种选择：
+
+* **配置 [`fetchFile`](/en/reference/configuration-reference/#fetchfile)**：你可以指定 `src/` 文件夹中的其他文件名（不含扩展名），或设置为 `null` 以禁用高级路由。如果你想继续将 `src/fetch.ts` 用于其他用途，或不需要高级路由功能，这会很有用：
+
+    ```js title="astro.config.mjs" ins={5}
+    import { defineConfig } from 'astro/config';
+
+    export default defineConfig({
+      // use src/router.ts for advanced routing configuration:
+      fetchFile: 'router',
+      // or disable advanced routing entirely:
+      // fetchFile: null,
+    });
+    ```
+
+* **重命名文件**（例如改为 `src/fetcher.ts`、`src/main.ts`），并更新所有引用它的导入语句。
+
+<span id="changed-vendor-prefixes-in-production-css"></span>
+
+### 已更改：生产环境 CSS 中的厂商前缀
+
+在 Astro v6.x 中，Vite 使用 [esbuild](https://esbuild.github.io/) 压缩生产环境的 CSS。这会在构建后的 CSS 中保留带有厂商前缀的声明（例如 `-webkit-backdrop-filter`）。
+
+Astro v7.0 升级到 Vite 8，后者现在使用 [Lightning CSS](https://lightningcss.dev/) 压缩 CSS。Lightning CSS 通过 [Vite 的 `build.cssTarget` 选项](https://vite.dev/config/build-options#build-csstarget)确定 CSS 需要支持哪些浏览器。未设置此选项时，Vite 使用 Astro 默认的构建目标（`esnext`），面向最新版本的浏览器。这意味着压缩步骤可能会移除旧版浏览器所需的一些厂商前缀。
+
+这只影响生产构建。开发服务器不会压缩 CSS。
+
+#### 我应该怎么做？
+
+如果你的网站支持需要厂商前缀的浏览器，请在 Astro 配置中将 `vite.build.cssTarget` 设为你支持的浏览器。
+
+下面的示例使用 [Vite 的默认目标浏览器](https://vite.dev/config/build-options#build-target)：
+
+```js title="astro.config.mjs" ins={4-8}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  vite: {
+    build: {
+      cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
+    },
+  },
+});
+```
+
+<ReadMore>详细了解如何[在 Astro 中使用 PostCSS](/en/guides/styling/#postcss)。</ReadMore>

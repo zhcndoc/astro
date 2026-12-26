@@ -1,0 +1,789 @@
+---
+title: 实验性集合存储驱动
+sidebar:
+  label: 集合存储驱动
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+i18nReady: true
+---
+
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+<p>
+
+**类型：** `boolean`<br />
+**默认值：** `false`<br />
+<Since v="7.5.0" />
+</p>
+
+启用后，当页面需要[构建时内容集合](/zh-cn/guides/content-collections/)中的条目时，Astro 可以从 SQLite 数据库等存储驱动中按需读取，无需一次性将全部条目载入内存。
+
+默认情况下，Astro 会将构建时集合中的条目与网站一起保存。页面第一次请求某个条目时，Astro 会将所有集合中的全部条目载入内存并保留。对于大多数网站，这种方式简单又快捷。但如果网站有成千上万条内容，即使只显示一个页面也会占用大量内存。
+
+存储驱动负责保存条目，例如存放在数据库或文件夹中，并在 Astro 请求时将其读回。集合使用存储驱动后，Astro 不会预先加载它，而是在页面请求条目时再从驱动中读取。`getEntry()` 读取一个条目。`getCollection()` 仍会读取集合中的所有条目，但页面用完这些条目后，Astro 不会继续将其保留在内存中。
+
+:::note
+此标志与 [`experimental.collectionStorage`](/en/reference/experimental-flags/collection-storage/) 不同，后者用于更改 Astro 保存未使用存储驱动的集合的方式。
+:::
+
+## 基本用法
+
+要启用此功能，请在 Astro 配置中添加 `experimental.collectionStorageDrivers` 标志：
+
+```js title="astro.config.mjs" ins={5}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    collectionStorageDrivers: true,
+  },
+});
+```
+
+然后，安装一个存储驱动。Astro 提供了适用于 SQLite 数据库的驱动 `@astrojs/collection-storage-sqlite`。请将它与其使用的数据库客户端 `@libsql/client` 一起安装：
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/collection-storage-sqlite @libsql/client
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/collection-storage-sqlite @libsql/client
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/collection-storage-sqlite @libsql/client
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+最后，为你希望保存在数据库中的集合添加 [`storage` 选项](#storage)。未设置 `storage` 的集合仍按之前的方式工作：
+
+```ts title="src/content.config.ts" ins={4,8}
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+import { sqlite } from '@astrojs/collection-storage-sqlite';
+
+const docs = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/docs' }),
+  storage: sqlite({ url: 'file:collections.db' }),
+  schema: z.object({ title: z.string() }),
+});
+
+export const collections = { docs };
+```
+
+无论条目保存在哪里，`getCollection()`、`getEntry()`、`getEntries()` 和 `render()` 对所有集合的用法都保持不变。
+
+## 何时使用存储驱动
+
+在以下情况下，存储驱动最能发挥作用：
+
+- **你有大型集合。** 其中的条目仅在页面使用期间占用内存，无需一直保留。使用 `getEntry()` 只读取一个条目的页面受益最大。
+- **你按需渲染页面。** 当有人访问[按需渲染](/zh-cn/guides/on-demand-rendering/)的页面时，该页面才会读取所需的条目。
+
+对于小型网站，使用存储驱动会增加一个步骤，却没有太大收益。将所有条目保存在内存中更简单，速度也足够快。
+
+## 读取条目时不包含内容
+
+有些页面只需要条目的数据，例如用 ID 或 slug 构建链接列表。它们不需要每个条目的具体内容，也就是文本（`body`）和 HTML（`rendered`）。
+
+启用此标志后，读取条目的函数会接受 [`content` 选项](#content-option)。将它设为 `false` 时，Astro 返回的条目不包含 `body` 和 `rendered`，因此存储驱动根本无需加载这两个字段。
+
+这对 `getStaticPaths()` 尤其重要。该函数通常仅为了列出页面就要读取集合中的每个条目。省略内容后，这些条目占用的内存会少很多。
+
+`getCollection()` 通过对象接收该选项，同时还接收集合的 `name` 和可选的 `filter`。在以下示例中，`getStaticPaths()` 只需要每个页面的 ID，因此它读取 `docs` 集合时不获取内容。随后，页面通过 `Astro.params.id` 读取 `id`：
+
+```astro title="src/pages/docs/[id].astro" {5} ins="content: false"
+---
+import { getCollection, getEntry, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const docs = await getCollection({ name: 'docs', content: false });
+  return docs.map((doc) => ({ params: { id: doc.id } }));
+}
+
+const entry = await getEntry('docs', Astro.params.id);
+const { Content } = await render(entry);
+---
+
+<Content />
+```
+
+`getEntry()` 和 `getEntries()` 将此选项作为最后一个参数接收：
+
+```ts
+const intro = await getEntry('docs', 'intro', { content: false });
+const related = await getEntries(intro.data.related, { content: false });
+```
+
+将使用 `content: false` 读取的条目传给 `render()` 会抛出错误。
+
+`content` 选项适用于所有集合，包括未使用存储驱动的集合，但需要启用 `experimental.collectionStorageDrivers` 标志。
+
+## Astro 如何保存条目
+
+Astro 将条目保存在称为**快照**的副本中。
+
+- **构建时**，Astro 会保存一份新快照，包含所有使用存储驱动的集合中的全部条目。每次构建都有自己的快照。
+- **开发时**，只有一个名为 `dev` 的快照。每次启动 `astro dev` 或更改内容时，Astro 都会覆盖它。
+- **`astro sync` 和 `astro check`** 会读取集合来生成类型，但不保存任何快照。
+
+部署后的网站仅读取生成该网站的那次构建的快照。例如：
+
+1. 你构建并部署了网站。构建保存了第一份快照，网站从中读取条目。
+2. 你编辑了一篇文档，然后再次构建。这次构建会保存第二份快照，其中包含文档的新版本。
+3. 线上网站仍在读取第一份快照，因此显示的还是旧版文档。当你部署第二次构建的产物后，网站才会显示新版本。
+
+这样，网站展示的内容始终与构建时使用的页面和图像一致。这还意味着共用数据库的两个网站（例如线上网站和某项改动的预览站）永远不会互相覆盖内容。
+
+<span id="deleting-old-snapshots"></span>
+
+## 删除旧快照
+
+早期构建的快照会一直保留在存储中，直到被删除。Astro 不会自行删除快照，因为它不知道快照保存在哪里，也不知道应用还需要哪些快照。例如，部署预览和你可能回滚到的旧版部署都需要读取各自的快照。
+
+你可以在[集成](/zh-cn/guides/integrations/)的 [`astro:build:done` 钩子](/en/reference/integrations-reference/#astrobuilddone)中删除快照。启用此标志后，该钩子会收到 [`collections.storage`](#collections-in-astrobuilddone)，这是一个列表，为构建中使用的每个存储驱动提供一个[对象](#collectionstoragehandle)，用于列出和删除快照。
+
+以下集成保留最近 5 份构建快照，并在每次构建结束时删除更早的快照：
+
+```ts title="src/integrations/keep-snapshots.ts"
+import type { AstroIntegration } from 'astro';
+
+export default function keepSnapshots(): AstroIntegration {
+  return {
+    name: 'keep-snapshots',
+    hooks: {
+      'astro:build:done': async ({ collections }) => {
+        for (const storage of collections.storage ?? []) {
+          if (!storage.listSnapshots || !storage.deleteSnapshot) continue;
+          const builds = (await storage.listSnapshots())
+            // Keep the snapshot of development
+            .filter((snapshot) => !snapshot.dev)
+            .sort((a, b) => b.committedAt.getTime() - a.committedAt.getTime());
+          for (const { snapshot } of builds.slice(5)) {
+            await storage.deleteSnapshot(snapshot);
+          }
+        }
+      },
+    },
+  };
+}
+```
+
+Astro 会保护本次构建刚刚保存的快照，但无法保护旧版部署仍在使用的快照。请只删除确认不再需要的快照。
+
+## SQLite 驱动
+
+`@astrojs/collection-storage-sqlite` 将条目保存在 SQLite 数据库中。通过数据库的 `url` 将它传给 [`sqlite()`](#sqlite) 函数：
+
+- **计算机上的文件**，使用 `file:` 后接文件路径，例如 `file:collections.db`。相对路径以运行 Astro 时所在的文件夹为起点，因此请始终从同一文件夹运行 Astro。
+- **在线数据库**，例如 [Turso](https://turso.tech) 数据库，使用它的 `libsql://` 或 `https://` URL。
+
+连接在线数据库通常需要令牌。请将环境变量的名称传给 `authTokenEnv` 字段。驱动通过 `astro:env/server` 中的 [`getSecret()`](/en/reference/modules/astro-env/#getsecret) 读取该变量：
+
+```ts title="src/content.config.ts" "authTokenEnv: 'DOCS_DATABASE_TOKEN'"
+import { sqlite } from '@astrojs/collection-storage-sqlite';
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+const docs = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/docs' }),
+  storage: sqlite({
+    url: 'libsql://docs-example.turso.io',
+    authTokenEnv: 'DOCS_DATABASE_TOKEN',
+  }),
+});
+```
+
+必须在项目中安装 `@libsql/client`。SQLite 驱动只能在 Node.js 中运行。Cloudflare Workers 等运行时需要为其专门编写的驱动。
+
+## 创建存储驱动
+
+你可以编写存储驱动，将条目保存到任意位置。一个驱动分为两部分，即存储描述符和驱动本身。
+
+[存储描述符](#collectionstoragedescriptor)是在 `src/content.config.ts` 中用作集合 `storage` 选项的对象。它有两个属性：
+
+- [`entrypoint`](#collectionstoragedescriptorentrypoint)：包含驱动的文件所在位置。可以是包名，也可以是 `new URL('./driver.ts', import.meta.url)` 等 URL。
+- [`config`](#collectionstoragedescriptorconfig)：Astro 创建驱动时传给它的选项。
+
+驱动通常会提供一个返回描述符的函数，如 `sqlite()`。以下示例描述了一个将每个快照存入文件夹中的 JSON 文件的驱动。然后就可以像使用其他驱动那样通过 `storage: jsonFiles({ dir: './json-storage' })` 使用它：
+
+```ts title="src/drivers/json-files/index.ts"
+import type { CollectionStorageDescriptor } from 'astro';
+
+export type JsonFilesConfig = { dir: string };
+
+export function jsonFiles(config: JsonFilesConfig): CollectionStorageDescriptor<JsonFilesConfig> {
+  return {
+    entrypoint: new URL('./driver.ts', import.meta.url),
+    config,
+  };
+}
+```
+
+驱动本身位于 `entrypoint` 指向的文件中。该文件默认导出一个[创建驱动的函数](#collectionstoragedriverfactory)，它使用 `config` 中的选项。返回的驱动有两个方法，[`openWriter()`](#collectionstoragedriveropenwriter) 保存条目的快照，[`openReader()`](#collectionstoragedriveropenreader) 读取快照。
+
+下面的示例展示了 JSON 文件驱动的大致结构：
+
+```ts title="src/drivers/json-files/driver.ts"
+import type { CollectionStorageDriverFactory } from 'astro';
+import type { JsonFilesConfig } from './index.ts';
+
+const createDriver: CollectionStorageDriverFactory<JsonFilesConfig> = (config) => {
+  return {
+    async openWriter({ snapshot, dev }) {
+      // Returns a writer that saves the entries of a snapshot
+    },
+    async openReader({ snapshot }) {
+      // Returns a reader that reads the entries of a snapshot
+    },
+  };
+};
+
+export default createDriver;
+```
+
+### 保存和读取条目
+
+Astro 分两步使用你的驱动：
+
+1. **保存**，每次构建一次。Astro 调用 [`openWriter()`](#collectionstoragedriveropenwriter)，为每个集合调用 [`write()`](#collectionstoragewriterwrite)，最后调用 [`commit()`](#collectionstoragewritercommit)。
+2. **读取**，在页面每次需要条目时进行。Astro 先调用一次 [`openReader()`](#collectionstoragedriveropenreader)，然后调用 [`get()`](#collectionstoragereaderget) 或 [`entries()`](#collectionstoragereaderentries)。
+
+实现驱动时请遵循以下规则：
+
+- 将所有内容保存在存储中。Astro 会加载驱动两次，写入器和读取器不共享内存。
+- 按快照 ID 存储条目。否则，新构建可能会替换之前部署的条目。
+- 对于按需渲染的页面，请使用服务器能访问的存储。下例中的 JSON 文件驱动仅能在构建网站的计算机上使用。
+- 必须实现 `commit()`，即使它是空函数。用它执行需要完整快照的操作，例如记录快照已完成。
+- 允许 Astro 覆盖 `dev` 快照。开发期间，Astro 为每个集合保留一份快照。
+- 不要在读取器中缓存条目。网站运行期间，Astro 会一直使用同一个读取器，缓存的条目会不断累积，直到占满存储驱动原本要节省的内存。
+- 原样返回 [`StoredEntry`](#storedentry) 的字符串。当 Astro 请求不带内容的条目时，跳过对 `content` 的读取。
+
+下面的示例实现了 JSON 文件驱动。它将每份快照保存在单独的文件夹中，每个集合对应一个文件，另有一个文件标记快照已完成。每当 Astro 请求条目时，即使只查找一个条目，它也会重新读取该集合的文件：
+
+```ts title="src/drivers/json-files/driver.ts"
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { CollectionStorageDriverFactory, StoredEntry } from 'astro';
+import type { JsonFilesConfig } from './index.ts';
+
+const createDriver: CollectionStorageDriverFactory<JsonFilesConfig> = (config) => {
+  const { dir } = config!;
+  const collectionFile = (snapshot: string, collection: string) =>
+    join(dir, snapshot, `${collection}.json`);
+  const savedFile = (snapshot: string) => join(dir, snapshot, 'saved.json');
+
+  return {
+    async openWriter({ snapshot, dev }) {
+      const collections: Record<string, StoredEntry[]> = {};
+      return {
+        async write(collection, entries) {
+          collections[collection] = entries;
+        },
+        async commit() {
+          // In development, the `dev` snapshot is written again: start from an empty folder
+          rmSync(join(dir, snapshot), { recursive: true, force: true });
+          mkdirSync(join(dir, snapshot), { recursive: true });
+          for (const [collection, entries] of Object.entries(collections)) {
+            writeFileSync(collectionFile(snapshot, collection), JSON.stringify(entries));
+          }
+          // The snapshot only exists once this file is written
+          writeFileSync(savedFile(snapshot), JSON.stringify({ savedAt: Date.now(), dev }));
+        },
+      };
+    },
+    async openReader({ snapshot }) {
+      if (!existsSync(savedFile(snapshot))) {
+        throw new Error(`The snapshot ${snapshot} doesn't exist.`);
+      }
+      // Reads a collection when Astro asks for it, without keeping it
+      const read = (collection: string): StoredEntry[] => {
+        const file = collectionFile(snapshot, collection);
+        return existsSync(file) ? JSON.parse(readFileSync(file, 'utf-8')) : [];
+      };
+      // Leaves out the content when Astro doesn't need it
+      const select = (entry: StoredEntry, content: boolean): StoredEntry =>
+        content ? entry : { id: entry.id, metadata: entry.metadata };
+      return {
+        async get(collection, id, { content }) {
+          const entry = read(collection).find((entry) => entry.id === id);
+          return entry && select(entry, content);
+        },
+        async entries(collection, { content }) {
+          return read(collection).map((entry) => select(entry, content));
+        },
+      };
+    },
+  };
+};
+
+export default createDriver;
+```
+
+### 处理多份快照
+
+驱动在每次构建时保存一份快照。如果你的存储会在多次构建之间保留数据（如数据库），快照就会增多。
+
+如果不加处理，快照会不断累积。要让[集成能够删除旧快照](#deleting-old-snapshots)，请再实现两个方法：
+
+- [`listSnapshots()`](#collectionstoragedriverlistsnapshots)：返回你在 `commit()` 中记录的快照，以及记录日期和它们是否为 `dev` 快照。
+- [`deleteSnapshot()`](#collectionstoragedriverdeletesnapshot)：删除快照及其条目。
+
+如果存储在多次构建之间不会保留数据，例如临时文件夹，则可跳过这两个方法。
+
+你还可以通过 [`createSnapshotId()`](#collectionstoragedrivercreatesnapshotid) 选择每份快照的 ID，例如使它与部署 ID 一致。否则，Astro 使用随机 ID。
+
+### 测试驱动
+
+Astro 提供了一个用于测试驱动的工具。[`createStorageDriverTests()`](#createstoragedrivertests) 返回测试列表。每项测试都有一个 `run()` 函数，如果驱动违反任何规则，该函数就会拒绝 Promise。下面的示例使用 `node:test` 运行每项测试，并检查 `run()` 没有拒绝 Promise：
+
+```ts title="test/driver.test.ts"
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import { createStorageDriverTests } from 'astro/content/storage-driver-tests';
+import createDriver from '../src/drivers/json-files/driver.ts';
+
+describe('JSON files driver', () => {
+  // Each test needs a driver with no snapshots: here, a new empty folder
+  const tests = createStorageDriverTests(() =>
+    createDriver({ dir: mkdtempSync(join(tmpdir(), 'json-files-')) }),
+  );
+  for (const test of tests) {
+    it(test.name, async () => {
+      await assert.doesNotReject(test.run());
+    });
+  }
+});
+```
+
+## 限制
+
+- SQLite 驱动只能在 Node.js 中运行。Cloudflare Workers 等运行时需要为其专门编写的驱动。
+- 对于 MDX 条目和使用 `deferRender` 的条目，只有部分数据会从驱动读取。无论使用哪种存储，Astro 都会在构建时将它们的内容转换成代码，并像加载网站的其他代码一样加载这些代码。
+- 使用大型集合可能导致开发速度变慢。开发期间，每次更改都会重新保存所有使用存储驱动的集合，即使某些集合没有变化也会保存。
+- 构建快照会不断累积，直到被[删除](#deleting-old-snapshots)。
+
+## 集合存储 API 参考
+
+### 存储和读取条目
+
+[`astro:content` 模块](/zh-cn/reference/modules/astro-content/)新增了以下选项和类型。
+
+#### `storage`
+
+<p>
+
+**类型：** [`CollectionStorageDescriptor`](#collectionstoragedescriptor)<br />
+<Since v="7.5.0" />
+</p>
+
+构建时集合的 `defineCollection()` 选项，指定用于保存集合条目的存储驱动。请传入驱动函数的返回值，例如 [`sqlite()`](#sqlite)。
+
+使用相同驱动和选项的集合在每次构建中共用一份快照。
+
+<span id="content-option"></span>
+
+#### `content` 选项
+
+<p>
+
+**类型：** `boolean`<br />
+**默认值：** `true`<br />
+<Since v="7.5.0" />
+</p>
+
+此选项可让你返回集合中的所有条目或单个条目，且不包含 `body` 和 `rendered`。此类条目的类型为 [`CollectionEntryWithoutContent`](#collectionentrywithoutcontent)，不能传给 `render()`。
+
+以下函数支持该选项：
+
+- `getCollection()`，使用对象形式：`getCollection({ name, filter, content })`
+- `getEntry()`，作为最后一个参数
+- `getEntries()`，作为最后一个参数
+
+下面的示例读取 `docs` 集合及其中的一个条目，不包含内容：
+
+```ts
+import { getCollection, getEntry } from 'astro:content';
+
+const docs = await getCollection({ name: 'docs', content: false });
+const intro = await getEntry('docs', 'intro', { content: false });
+```
+
+#### `CollectionEntryWithoutContent`
+
+<p>
+
+**类型：** `Omit<CollectionEntry<C>, 'body' | 'rendered'>`<br />
+<Since v="7.5.0" />
+</p>
+
+描述使用 `content: false` 读取的 [`CollectionEntry`](/en/reference/modules/astro-content/#collectionentry)。
+
+### 驱动类型
+
+以下类型可以从 `astro` 模块导入。
+
+#### `CollectionStorageDescriptor`
+
+<p>
+
+**类型：** `{ entrypoint: string | URL; config?: Record<string, unknown> }`<br />
+<Since v="7.5.0" />
+</p>
+
+存储的定义。驱动包会通过 [`sqlite()`](#sqlite) 等函数返回该定义。
+
+##### `CollectionStorageDescriptor.entrypoint`
+
+<p>
+
+**类型：** `string | URL`
+</p>
+
+包含驱动的文件，例如 `new URL('./driver.js', import.meta.url)`。其默认导出必须是 [`CollectionStorageDriverFactory`](#collectionstoragedriverfactory)。
+
+##### `CollectionStorageDescriptor.config`
+
+<p>
+
+**类型：** `Record<string, unknown>`
+</p>
+
+传给驱动的选项。Astro 会将它们复制到构建后的网站中，因此只能包含能以 JSON 表示的值，绝不能包含密钥。
+
+#### `CollectionStorageDriverFactory`
+
+<p>
+
+**类型：** `(config: TConfig | undefined) => CollectionStorageDriver | Promise<CollectionStorageDriver>`<br />
+<Since v="7.5.0" />
+</p>
+
+驱动的 [`entrypoint`](#collectionstoragedescriptorentrypoint) 的默认导出。在每个保存或读取条目的程序中，Astro 都会使用描述符的 [`config`](#collectionstoragedescriptorconfig) 调用它一次，并使用它返回的[驱动](#collectionstoragedriver)。
+
+#### `CollectionStorageDriver`
+
+<p>
+
+**类型：** `object`<br />
+<Since v="7.5.0" />
+</p>
+
+保存和读取集合条目的对象。
+
+##### `CollectionStorageDriver.openWriter()`
+
+<p>
+
+**类型：** <code>(context: \{ snapshot: string; dev: boolean \}) => Promise&lt;<a href="#collectionstoragewriter">CollectionStorageWriter</a>&gt;</code>
+</p>
+
+打开一份快照来保存使用该驱动的集合。返回的[写入器](#collectionstoragewriter)通过 [`write()`](#collectionstoragewriterwrite) 接收每个集合及其条目。每次构建中，Astro 在加载完所有条目后调用它一次。开发期间，Astro 在每次更改后都会再次调用它，并将 `dev` 设为 `true`。
+
+##### `CollectionStorageDriver.openReader()`
+
+<p>
+
+**类型：** <code>(context: \{ snapshot: string \}) => Promise&lt;<a href="#collectionstoragereader">CollectionStorageReader</a>&gt;</code>
+</p>
+
+打开由该驱动保存的快照，读取其中的集合条目。
+
+##### `CollectionStorageDriver.createSnapshotId()`
+
+<p>
+
+**类型：** `() => string | Promise<string>`
+</p>
+
+可选。返回构建即将保存的快照名称，例如部署 ID。如果驱动未实现此方法，Astro 会使用随机名称。开发期间只有一份快照，因此 Astro 不会调用此方法。
+
+##### `CollectionStorageDriver.listSnapshots()`
+
+<p>
+
+**类型：** <code>() => Promise&lt;<a href="#collectionstoragesnapshot">CollectionStorageSnapshot</a>[]&gt;</code>
+</p>
+
+可选。按任意顺序返回你在 `commit()` 中记录的所有快照，包括以前构建的快照。如果存储会在多次构建之间保留数据，请实现此方法。
+
+##### `CollectionStorageDriver.deleteSnapshot()`
+
+<p>
+
+**类型：** `(snapshot: string) => Promise<void>`
+</p>
+
+可选。从存储中删除快照及其条目。请与 `listSnapshots()` 一起实现。
+
+#### `CollectionStorageWriter`
+
+<p>
+
+**类型：** `object`<br />
+<Since v="7.5.0" />
+</p>
+
+由 [`openWriter()`](#collectionstoragedriveropenwriter) 返回，用于保存快照中的集合。Astro 会为每个集合调用一次 `write()`，在最后一次 `write()` 之后再调用一次 `commit()`。
+
+在 `write()` 中保存条目。用 `commit()` 处理快照，例如记录快照已完成。比如，SQLite 驱动在 `write()` 中保存每个集合，并在 `commit()` 中将快照添加到已完成快照列表。
+
+##### `CollectionStorageWriter.write()`
+
+<p>
+
+**类型：** <code>(collection: string, entries: <a href="#storedentry">StoredEntry</a>[]) => Promise&lt;void&gt;</code>
+</p>
+
+保存一个集合中的条目。Astro 对每个集合最多调用一次此方法，并等待它完成后才写入下一个集合。
+
+##### `CollectionStorageWriter.commit()`
+
+<p>
+
+**类型：** `() => Promise<void>`
+</p>
+
+完成快照保存。如果有需要整个快照才能执行的操作，请在此处执行。此方法可以为空。
+
+如果驱动实现了 [`listSnapshots()`](#collectionstoragedriverlistsnapshots)，请在此处记录快照和当前日期。`listSnapshots()` 返回这些快照，并将此日期用作 `committedAt`。
+
+#### `CollectionStorageReader`
+
+<p>
+
+**类型：** `object`<br />
+<Since v="7.5.0" />
+</p>
+
+由 [`openReader()`](#collectionstoragedriveropenreader) 返回，用于读取快照中的条目。
+
+##### `CollectionStorageReader.get()`
+
+<p>
+
+**类型：** <code>(collection: string, id: string, options: \{ content: boolean \}) => Promise&lt;<a href="#storedentry">StoredEntry</a> | undefined&gt;</code>
+</p>
+
+返回集合中的一个条目，如果集合中没有对应 ID 的条目则返回 `undefined`。当 `options.content` 为 `false` 时，返回的条目可以不包含 `content`。
+
+如果存储允许（如数据库），请只读取这个条目，让调用 `getEntry()` 的页面无需加载整个集合。
+
+##### `CollectionStorageReader.entries()`
+
+<p>
+
+**类型：** <code>(collection: string, options: \{ content: boolean \}) => Promise&lt;<a href="#storedentry">StoredEntry</a>[]&gt;</code>
+</p>
+
+按任意顺序返回集合中的所有条目。当 `options.content` 为 `false` 时，返回的条目可以不包含 `content`。
+
+#### `StoredEntry`
+
+<p>
+
+**类型：** `{ id: string; metadata: string; content?: string }`<br />
+<Since v="7.5.0" />
+</p>
+
+驱动保存的条目。Astro 会准备好 `metadata` 和 `content`，驱动负责保存并原样返回它们。
+
+##### `StoredEntry.id`
+
+<p>
+
+**类型：** `string`
+</p>
+
+条目的 ID，在所属集合内唯一。
+
+##### `StoredEntry.metadata`
+
+<p>
+
+**类型：** `string`
+</p>
+
+条目中除内容以外的全部信息，例如条目数据。
+
+##### `StoredEntry.content`
+
+<p>
+
+**类型：** `string | undefined`
+</p>
+
+条目的内容，包含 `body` 和 `rendered` 字段。
+
+#### `CollectionStorageSnapshot`
+
+<p>
+
+**类型：** `{ snapshot: string; committedAt: Date; dev: boolean }`<br />
+<Since v="7.5.0" />
+</p>
+
+[`listSnapshots()`](#collectionstoragedriverlistsnapshots) 列出的一份已保存的快照。
+
+##### `CollectionStorageSnapshot.snapshot`
+
+<p>
+
+**类型：** `string`
+</p>
+
+快照名称。
+
+##### `CollectionStorageSnapshot.committedAt`
+
+<p>
+
+**类型：** `Date`
+</p>
+
+保存快照的时间。
+
+##### `CollectionStorageSnapshot.dev`
+
+<p>
+
+**类型：** `boolean`
+</p>
+
+指明这是否是开发期间的 `dev` 快照。
+
+### 驱动测试
+
+以下函数可以从 `astro/content/storage-driver-tests` 导入。
+
+#### `createStorageDriverTests()`
+
+<p>
+
+**类型：** <code>(createDriver: () => <a href="#collectionstoragedriver">CollectionStorageDriver</a> | Promise&lt;CollectionStorageDriver&gt;) => \{ name: string; run: () => Promise&lt;void&gt; \}[]</code><br />
+<Since v="7.5.0" />
+</p>
+
+返回每个存储驱动必须通过的测试。每项测试都有一个 `name` 和一个在测试失败时会拒绝 Promise 的 `run()` 函数，因此任何测试运行器都可以执行它们。
+
+每项测试会调用一次 `createDriver`，它必须返回一个没有任何快照的驱动。
+
+### 集成钩子
+
+[集成钩子](/en/reference/integrations-reference/#hooks)新增了以下钩子选项及其类型。
+
+<span id="collections-in-astrobuilddone"></span>
+
+#### `astro:build:done` 中的 `collections`
+
+<p>
+
+**类型：** `{ storage?: CollectionStorageHandle[] }`<br />
+<Since v="7.5.0" />
+</p>
+
+启用此标志后，[`astro:build:done` 钩子](/en/reference/integrations-reference/#astrobuilddone)会收到一个 `collections` 选项。它的 `storage` 属性是一个[对象](#collectionstoragehandle)列表，构建使用的每个存储驱动各对应一个对象，用于[删除旧快照](#deleting-old-snapshots)。
+
+启用[实验性集合元数据标志](/en/reference/experimental-flags/collection-metadata/#collections-in-astrobuilddone)时，同一个 `collections` 选项还会为集成提供集合的元数据和条目。
+
+#### `CollectionStorageHandle`
+
+<p>
+
+**类型：** `object`<br />
+<Since v="7.5.0" />
+</p>
+
+构建通过某个存储驱动保存的快照，位于 [`collections.storage`](#collections-in-astrobuilddone) 中。
+
+##### `CollectionStorageHandle.collections`
+
+<p>
+
+**类型：** `string[]`
+</p>
+
+使用此驱动保存的集合名称。
+
+##### `CollectionStorageHandle.snapshot`
+
+<p>
+
+**类型：** `string`
+</p>
+
+本次构建保存的快照名称。
+
+##### `CollectionStorageHandle.readAtRuntime`
+
+<p>
+
+**类型：** `boolean`
+</p>
+
+指明按需渲染的页面是否读取 [`snapshot`](#collectionstoragehandlesnapshot)。值为 `false` 时，构建完成后就不会再读取快照。
+
+##### `CollectionStorageHandle.listSnapshots()`
+
+<p>
+
+**类型：** <code>() => Promise&lt;<a href="#collectionstoragesnapshot">CollectionStorageSnapshot</a>[]&gt; | undefined</code>
+</p>
+
+返回驱动保存的快照。仅在驱动实现 [`listSnapshots()`](#collectionstoragedriverlistsnapshots) 时提供。
+
+##### `CollectionStorageHandle.deleteSnapshot()`
+
+<p>
+
+**类型：** `((snapshot: string) => Promise<void>) | undefined`
+</p>
+
+删除快照及其条目。仅在驱动实现 [`deleteSnapshot()`](#collectionstoragedriverdeletesnapshot) 时提供。
+
+当 [`readAtRuntime`](#collectionstoragehandlereadatruntime) 为 `true` 时，尝试删除 [`snapshot`](#collectionstoragehandlesnapshot) 会抛出错误，因为本次构建生成的网站仍需要读取它。
+
+### SQLite 驱动
+
+以下 API 可以从 `@astrojs/collection-storage-sqlite` 导入。
+
+#### `sqlite()`
+
+<p>
+
+**类型：** `(config: { url: string; authTokenEnv?: string }) => CollectionStorageDescriptor`
+</p>
+
+返回 SQLite 驱动的存储描述符。请将结果传给集合的 [`storage`](#storage) 选项。
+
+##### `url`
+
+<p>
+
+**类型：** `string`
+</p>
+
+用于保存条目的数据库，可以是 `file:` 后接本地文件的路径，也可以是在线数据库的 `libsql://` 或 `https://` URL。相对路径从运行 Astro 的文件夹开始计算。
+
+##### `authTokenEnv`
+
+<p>
+
+**类型：** `string`
+</p>
+
+存放在线数据库令牌的环境变量名称。驱动在启动时通过 [`getSecret()`](/en/reference/modules/astro-env/#getsecret) 读取它，因此令牌不会被复制到构建后的网站中。
+
+<ReadMore>欢迎在[增强内容集合的 RFC](https://github.com/withastro/roadmap/pull/1459) 中分享你对该功能的反馈。</ReadMore>

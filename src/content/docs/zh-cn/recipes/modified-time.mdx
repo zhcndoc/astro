@@ -13,12 +13,16 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 此方案根据存储库的 Git 历史记录来计算时间，在某些部署平台上可能不准确。你的主机可能正在执行 **浅克隆**，而浅克隆并不会检索完整的 Git 历史记录。
 :::
 
+
+## 前置条件
+
+- 一个现有的 Astro 项目
 ## 操作步骤
 
 <Steps>
 1. 安装辅助包
 
-   安装用于修改和格式化时间的 [`Day.js`](https://www.npmjs.com/package/dayjs)：
+   安装用于修改和格式化时间的 [`dayjs`](https://www.npmjs.com/package/dayjs)：
 
    <PackageManagerTabs>
      <Fragment slot="npm">
@@ -91,60 +95,65 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 
    如果你的博客文章存储在[内容集合](/zh-cn/guides/content-collections/)中，通过 `render(entry)` 函数获取 `remarkPluginFrontmatter`，然后在模板中你喜欢的位置渲染 `lastModified`。
 
-   ```astro title="src/pages/posts/[slug].astro" {3-4,6,17,19-21,28}
-   ---
-   import { getCollection, render } from 'astro:content';
-   import dayjs from "dayjs";
-   import utc from "dayjs/plugin/utc";
+    ```astro title="src/pages/posts/[slug].astro" {3-4,6,17,19-21,31}
+    ---
+    import { getCollection, render } from "astro:content";
+    import dayjs from "dayjs";
+    import utc from "dayjs/plugin/utc";
 
-   dayjs.extend(utc);
+    dayjs.extend(utc);
 
-   export async function getStaticPaths() {
-     const blog = await getCollection('blog');
-     return blog.map(entry => ({
-       params: { slug: entry.id },
-       props: { entry },
-     }));
-   }
+    export async function getStaticPaths() {
+      const blog = await getCollection("blog");
+      return blog.map((entry) => ({
+        params: { slug: entry.id },
+        props: { entry },
+      }));
+    }
 
-   const { entry } = Astro.props;
-   const { Content, remarkPluginFrontmatter } = await render(entry);
+    const { entry } = Astro.props;
+    const { Content, remarkPluginFrontmatter } = await render(entry);
 
-   const lastModified = dayjs(remarkPluginFrontmatter.lastModified)
-     .utc()
-     .format("HH:mm:ss DD MMMM YYYY UTC");
-   ---
+    const lastModified = dayjs(remarkPluginFrontmatter.lastModified)
+      .utc()
+      .format("HH:mm:ss DD MMMM YYYY UTC");
+    ---
 
-   <html>
-     <head>...</head>
-     <body>
-       ...
-       <p>最新修改时间：{lastModified}</p>
-       ...
-     </body>
-   </html>
-   ```
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>{entry.data.title}</title>
+      </head>
+      <body>
+        <h1>{entry.data.title}</h1>
+        <p>Last Modified: {lastModified}</p>
+        <Content />
+      </body>
+    </html>
+    ```
 
    如果你使用的是 [Markdown 布局](/zh-cn/basics/layouts/#markdown-布局)，在布局模板中通过 `Astro.props` 来获取 frontmatter 中的 `lastModified` 属性。
 
-   ```astro title="src/layouts/BlogLayout.astro" {2-3,5,7-9,15}
-   ---
-   import dayjs from "dayjs";
-   import utc from "dayjs/plugin/utc";
+    ```astro title="src/layouts/BlogLayout.astro" {2-3,5,7-9,17}
+    ---
+    import dayjs from "dayjs";
+    import utc from "dayjs/plugin/utc";
 
-   dayjs.extend(utc);
+    dayjs.extend(utc);
 
-   const lastModified = dayjs()
-     .utc(Astro.props.frontmatter.lastModified)
-     .format("HH:mm:ss DD MMMM YYYY UTC");
-   ---
+    const lastModified = dayjs(Astro.props.frontmatter.lastModified)
+      .utc()
+      .format("HH:mm:ss DD MMMM YYYY UTC");
+    ---
 
-   <html>
-     <head>...</head>
-     <body>
-       <p>{lastModified}</p>
-       <slot />
-     </body>
-   </html>
-   ```
+    <html>
+      <head>
+        <meta charset="utf-8" />
+      </head>
+      <body>
+        <p>{lastModified}</p>
+        <slot />
+      </body>
+    </html>
+    ```
 </Steps>

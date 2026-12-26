@@ -19,7 +19,7 @@ Astro 支持 `src/pages/` 目录中的以下文件类型：
 
 ## 基于文件的路由
 
-Astro 使用一种名为 **基于文件的路由** 的路由策略。`src/pages/` 目录中的每个文件都会根据其文件路径成为网站上的一个端点。
+Astro 使用一种名为**基于文件的路由**的路由策略。`src/pages/` 目录中的每个文件都会根据其文件路径成为网站上的一条路由。
 
 一个文件也可以使用[动态路由](/zh-cn/guides/routing/#动态路由)来生成多个页面。这允许你即使内容不在特殊的 `/pages/` 目录中，也可以创建页面，例如在[内容集合](/zh-cn/guides/content-collections/)或[内容管理系统](/zh-cn/guides/cms/)中。
 
@@ -27,7 +27,7 @@ Astro 使用一种名为 **基于文件的路由** 的路由策略。`src/pages/
 
 ### 页面之间的链接
 
-在你的 Astro 页面中，使用标准的 HTML [`<a>` 元素](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/a)来链接到网站上的其他页面。这需要使用 **相对于根域名的 URL 路径** 作为你的链接，而不是相对文件路径。
+在你的 Astro 页面中，使用标准的 HTML [`<a>` 元素](https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/a)来链接到网站上的其他页面。这需要使用 **相对于根域名的 URL 路径** 作为你的链接，而不是相对文件路径。
 
 例如，要从 `example.com` 上的任何其他页面链接到 `https://example.com/authors/sonali/`，你可以像这样：
 
@@ -134,6 +134,8 @@ const { error } = Astro.props;
 ## 自定义 3xx 重定向页面
 
 要自定义 Astro 在静态构建中为重定向生成的 HTML 页面，请参阅[实验性重定向页面功能](/zh-cn/reference/experimental-flags/redirect-page/)。
+
+<span id="页面局部内容"></span>
 
 ## 局部页面
 

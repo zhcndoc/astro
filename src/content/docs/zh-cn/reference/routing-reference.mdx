@@ -20,13 +20,13 @@ Astro 中没有单独的路由配置。
 <p>
 
 **类型：** `boolean`<br />
-**默认值：** 静态模式下为 `true`（默认）；配置 `output: 'server'` 后为 `false`<br />
+**默认值：** 使用 `output: 'static'`（默认设置）时为 `true`，使用 `output: 'server'` 时为 `false`<br />
 <Since v="1.0.0" />
 </p>
 
 从每个单独路由导出的值，用以确定它是否被预渲染。
 
-默认情况下，所有页面和端点都是预渲染的，并将在构建时静态生成。你可以选择在一条或多条路由上禁用预渲染，而且你可以在同一项目中同时拥有静态和按需渲染的路由。
+默认情况下，所有页面和端点都会预渲染，在构建时静态生成。你可以为一条或多条路由停用预渲染，在同一个项目中同时使用预渲染路由和按需渲染路由。
 
 ### 每页覆盖
 
@@ -123,7 +123,7 @@ export async function getStaticPaths() {
 
 ### `params`
 
-`getStaticPaths()` 会返回的一个对象数组，每个对象中的 `params` 键都会告诉 Astro 要构建什么路由。
+为 `getStaticPaths()` 返回的数组中的每个对象定义要构建的路由。
 
 每个 `params` 对象中的键必须与组件文件路径中定义的参数相匹配，而每个 `params` 对象的值必须与页面名称中使用的参数相匹配。`params` 会被编码到 URL 中，因此仅支持字符串作为值。
 
@@ -321,7 +321,7 @@ const { page } = Astro.props;
 **类型：** `string`
 </p>
 
-获取当前页面的链接（对规范链接很有用）。如果为 [`base`](/zh-cn/reference/configuration-reference/#base) 设置了值，则 URL 将以该值开头。
+当前页面的 URL（适用于规范 URL）。如果设置了 [`base`](/zh-cn/reference/configuration-reference/#base)，则 URL 以该值开头。
 
 ##### `page.url.prev`
 
@@ -330,7 +330,7 @@ const { page } = Astro.props;
 **类型：** `string | undefined`
 </p>
 
-获取上一页链接（如果已经在首页，将是 `undefined`）。如果为 [`base`](/zh-cn/reference/configuration-reference/#base) 设置了值，那么需要将 base 路径拼接到链接前面。
+上一页的 URL（第 1 页为 `undefined`）。如果设置了 [`base`](/zh-cn/reference/configuration-reference/#base)，则 URL 以该值开头。
 
 ##### `page.url.next`
 
@@ -339,7 +339,7 @@ const { page } = Astro.props;
 **类型：** `string | undefined`
 </p>
 
-获取下一页链接（如果已经在最后一页，将是 `undefined`）。如果为 [`base`](/zh-cn/reference/configuration-reference/#base) 设置了值，那么需要将 base 路径拼接到链接前面。
+下一页的 URL（最后一页为 `undefined`）。如果设置了 [`base`](/zh-cn/reference/configuration-reference/#base)，则 URL 以该值开头。
 
 ##### `page.url.first`
 
@@ -349,7 +349,7 @@ const { page } = Astro.props;
 <Since v="4.12.0" />
 </p>
 
-获取第一页链接（如果已经在首页，将是 `undefined`）。如果为 [`base`](/zh-cn/reference/configuration-reference/#base) 设置了值，那么需要将 base 路径拼接到链接前面。
+第一页的 URL（第 1 页为 `undefined`）。如果设置了 [`base`](/zh-cn/reference/configuration-reference/#base)，则 URL 以该值开头。
 
 ##### `page.url.last`
 
@@ -359,4 +359,4 @@ const { page } = Astro.props;
 <Since v="4.12.0" />
 </p>
 
-获取最后一页链接（如果已经在最后一页，将是 `undefined`）。如果为 [`base`](/zh-cn/reference/configuration-reference/#base) 设置了值，那么需要将 base 路径拼接到链接前面。
+最后一页的 URL（最后一页为 `undefined`）。如果设置了 [`base`](/zh-cn/reference/configuration-reference/#base)，则 URL 以该值开头。

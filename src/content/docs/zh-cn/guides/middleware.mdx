@@ -7,16 +7,18 @@ import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 import { Steps } from '@astrojs/starlight/components';
 import Since from '~/components/Since.astro';
 
-**中间件**允许你拦截请求和响应，并在即将渲染页面或端点时动态注入行为。对于所有预渲染的页面，这种渲染发生在构建时，但对于按需渲染的页面，这种渲染发生在请求路由时，这时可以使用 [额外的 SSR 功能如 cookie 和标头](/zh-cn/guides/on-demand-rendering/)。
+**中间件**允许你在每次即将渲染页面或端点时拦截请求和响应，并动态注入行为。对于所有预渲染的页面，渲染发生在构建时。对于按需渲染的页面，渲染发生在路由收到请求时，因此可以使用 [Cookie 和请求头等额外的按需渲染功能](/en/guides/on-demand-rendering/#on-demand-rendering-features)。
 
 这也允许你通过修改在所有 Astro 组件和 API 端点中可用的 `locals` 对象，设置和共享跨端点和页面的请求特定信息。即使在构建时运行这个中间件时，这个对象也是可用的。
+
+如果你使用[高级路由](/en/guides/routing/#advanced-routing)替换了 Astro 的内置请求处理流程，则由 `src/fetch.ts` 入口决定是否运行中间件及其运行时机。
 
 ## 基本用法
 
 <Steps>
 1. 创建 `src/middleware.js|ts`（或者，你也可以创建 `src/middleware/index.js|ts`）
 
-2. 在这个文件中，导出一个接收 [`context` 对象](#context-对象) 的 [`onRequest()`](/zh-cn/reference/modules/astro-middleware/#onrequest) 函数。注意这里不能是默认导出。
+2. 在该文件中导出一个 [`onRequest()`](/zh-cn/reference/modules/astro-middleware/#onrequest) 函数，它接收一个 [`context` 对象](#the-context-object)和一个 `next()` 函数。请勿将它设为默认导出。
 
     ```js title="src/middleware.js"
     export function onRequest (context, next) {
@@ -40,17 +42,19 @@ import Since from '~/components/Since.astro';
     ```
 </Steps>
 
+<span id="the-context-object"></span>
+
 ### `context` 对象
 
-[`context`](/zh-cn/reference/api-reference/) 对象包含需要对其他中间件、API 路由和 `.astro` 路由在渲染过程中可用的信息。
+[`context`](/zh-cn/reference/api-reference/) 对象包含渲染过程中可供其他中间件、端点和 `.astro` 路由使用的信息。
 
-它是一个传入 `onRequest()` 的可选参数，可能包含 `locals` 对象以及其他在渲染期间共享的任何属性。例如，`context` 对象可能包含用于认证的 cookies。
+这个参数是可选的。通过它可以访问 `locals` 对象，以及渲染期间需要共享的其他属性。例如，`context` 对象可能包含用于身份验证的 Cookie。
 
 ### 在 `context.locals` 中存储数据
 
 `context.locals` 是一个可以在中间件中操作、包含来自 `Response` 的数据的对象。
 
-这个 `locals` 对象在请求处理过程中被传递，并作为 [`APIContext`](/zh-cn/reference/api-reference/#locals) 和 [`AstroGlobal`](/zh-cn/reference/api-reference/#locals) 的属性可用。这使得中间件，API 路由和 `.astro` 页面之间可以共享数据。这对于在渲染步骤中存储请求特定的数据（例如用户数据）很有用。
+该 `locals` 对象会在请求处理过程中一直传递下去，并可作为 [`APIContext`](/zh-cn/reference/api-reference/#locals) 和 [`AstroGlobal`](/zh-cn/reference/api-reference/#locals) 的属性访问。这样，中间件、端点和 `.astro` 页面就能共享数据。这适合在整个渲染阶段保存与请求相关的数据，例如用户数据。
 
 :::tip[集成属性]
 [集成](/zh-cn/guides/integrations/)可能会在 `locals` 对象中设置属性和提供一些功能。如果你在使用一个集成，检查它的文档并确认你没有覆盖掉它的属性或者在做重复的工作。
@@ -247,11 +251,11 @@ export function onRequest (context, next) {
 };
 ```
 
-`next` 函数接受与 [`Astro.rewrite()` 函数](/zh-cn/reference/api-reference/#rewrite) 相同的参数。重写路径的位置可以作为字符串、URL 或 `Request` 提供。
+`next()` 函数接受与 [`Astro.rewrite()` 函数](/zh-cn/reference/api-reference/#rewrite)相同的载荷。
 
 当你有多个通过 [sequence()](#中间件链式调用) 链接的中间件函数时，向 `next()` 提交一个路径将在原地重写 `Request`，并且中间件不会再次执行。链中的下一个中间件函数将接收具有其更新的 `context` 的新 `Request`。
 
-使用此签名调用 `next()` 将使用旧的 `ctx.request` 来创建一个新的 `Request` 对象。这意味着无论是在此重写之前还是之后，只要尝试使用 `Request.body`，都会引发运行时错误。[使用 HTML 表单的 Astro Actions](/zh-cn/guides/actions/#从-html-表单操作调用-action) 经常会引发此错误。在这些情况下，我们建议使用 `Astro.rewrite()` 而不是使用中间件来处理 Astro 模板的重写。
+使用此签名调用 `next()` 会基于旧的 `ctx.request` 创建一个新的 `Request` 对象。这意味着无论在重写之前还是之后尝试读取 `Request.body`，都会抛出运行时错误。[使用 HTML 表单的 Astro Actions](/zh-cn/guides/actions/#从-html-表单操作调用-action) 经常遇到这个错误。在这种情况下，请在 Astro 模板中使用 `Astro.rewrite()` 处理重写，避免使用中间件。
 
 ```js title="src/middleware.js"
 // 当前 URL 是 https://example.com/blog

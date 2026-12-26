@@ -10,7 +10,6 @@ tableOfContents:
 import { FileTree, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
 import Since from '~/components/Since.astro'
 import RecipeLinks from "~/components/RecipeLinks.astro"
-import Badge from "~/components/Badge.astro"
 import ReadMore from "~/components/ReadMore.astro"
 
 <p><Since v="2.0.0" /></p>
@@ -33,7 +32,7 @@ Astro 提供了高性能、可扩展的 API，用于从任何地方加载、查�
   - authors.json 包含所有集合条目的单个文件
 </FileTree>
 
-集合由其条目的位置和结构定义，提供了一种便捷的方式来查询和呈现你的内容及相关元数据。你可以在任何时候创建集合，只要你有一组相关的数据或内容存储在同一位置，并共享一个通用结构。
+集合由条目的位置和结构定义，方便你查询和渲染内容及其关联的元数据。只要一组相关的数据或内容存储在同一位置，且具有共同的结构，就可以创建集合。
 
 [有两种类型的内容集合](#集合类型) 可供使用，允许你处理在构建时或请求时获取的数据。构建时集合和实时更新集合都使用：
 
@@ -206,7 +205,7 @@ Your blog post content here.
 }
 ```
 
-在定义构建时集合时，你还可以传递一个选项给 `glob()` 加载器的 [`generateID()` 辅助函数](/zh-cn/reference/content-loader-reference/#generateid)，以调整 `id` 的生成方式。例如，你可能希望恢复默认行为，将每个集合条目中的大写字母转换为小写字母：
+在定义构建时集合时，你还可以传递一个选项给 `glob()` 加载器的 [`generateId()` 辅助函数](/zh-cn/reference/content-loader-reference/#generateid)，以调整 `id` 的生成方式。例如，你可能希望恢复默认行为，将每个集合条目中的大写字母转换为小写字母：
 
 ```js title="src/content.config.ts"
 const authors = defineCollection({
@@ -222,7 +221,7 @@ const authors = defineCollection({
 
 ### `file()` 加载器
 
-[`file()` 加载器](/zh-cn/reference/content-loader-reference/#file-加载器) 从集合中定义的单个本地文件中获取多个条目。`file()` 加载器将自动检测并解析（基于文件扩展名）来自 JSON 和 YAML 文件的单个对象数组，并将 TOML 文件中的每个顶级表视为独立条目。
+[`file()` 加载器](/zh-cn/reference/content-loader-reference/#file-加载器)从集合定义中指定的单个本地文件获取多个条目。它会根据文件扩展名自动识别并解析 JSON 和 YAML 文件中的对象数组，并将 TOML 文件中的每个顶层表视为独立条目。
 
 ```ts  title="src/content.config.ts" {5}
 import { defineCollection } from 'astro:content';
@@ -236,7 +235,7 @@ export const collections = { dogs };
 
 文件中的每个条目对象必须具有唯一的 `id` 键属性，以便可以识别和查询该条目。与 `glob()` 加载器不同，`file()` 加载器不会自动为每个条目生成 ID。
 
-你可以将条目作为具有 `id` 属性的对象数组提供，或者以对象形式提供，其中唯一的 `id` 作为键：
+可以用对象数组提供条目，每个对象都有一个 `id` 属性：
 
 ```json title="src/data/dogs.json"
 // 在数组中的每个对象中指定一个 `id` 属性
@@ -246,8 +245,9 @@ export const collections = { dogs };
 ]
 ```
 
+也可以用对象形式提供条目，其中每个键都用作 `id`：
+
 ```json title="src/data/dogs.json"
-// 每个键都将被用作 `id`
 {
   "poodle": { "coat": "curly", "shedding": "low" },
   "afghan": { "coat": "silky", "shedding": "low" }
@@ -500,7 +500,7 @@ const { Content } = await render(entry);
 
 组件还可以将整个集合条目作为 prop 传递。
 
-你可以使用 [`CollectionEntry`](/zh-cn/reference/modules/astro-content/#collectionentry) 工具函数来使用 TypeScript 正确地为组件的 props 添加类型。此函数接受一个字符串参数，该参数与你的集合模式的名称匹配，并将继承该集合模式的所有属性。
+可以使用 [`CollectionEntry`](/zh-cn/reference/modules/astro-content/#collectionentry) 工具类型在 TypeScript 中为组件的 props 正确指定类型。该工具类型接受字符串形式的集合名称，并继承集合模式中的所有属性。
 
 ```astro title="src/components/BlogCard.astro" /CollectionEntry(?:<.+>)?/
 ---
@@ -562,29 +562,32 @@ const englishDocsEntries = await getCollection('docs', ({ id }) => {
 
 ```astro title="src/pages/blog/adventures-in-space.astro"
 ---
-import { getEntry, getEntries } from 'astro:content';
+import { getEntry, getEntries } from "astro:content";
 
-// 首先，查询一个博客文章
-const blogPost = await getEntry('blog', 'Adventures in Space');
+// First, query a blog post
+const blogPost = await getEntry("blog", "adventures-in-space");
 
-// 检索单个参考项：博客文章的作者
-// 等同于查询 `{collection: "authors", id: "ben-holmes"}`
+// If the blog post doesn't exist, throw an error
+if (!blogPost) {
+  throw new Error("Blog post not found");
+}
+
+// Retrieve a single reference item: the blog post's author
+// Equivalent to querying `{collection: "authors", id: "ben-holmes"}`
 const author = await getEntry(blogPost.data.author);
 
-// 检索引用项的数组：所有相关文章
-// 等同于查询 `[{collection: "blog", id: "visiting-mars"}, {collection: "blog", id: "leaving-earth-for-the-first-time"}]`
+// Retrieve an array of referenced items: all the related posts
+// Equivalent to querying `[{collection: "blog", id: "visiting-mars"}, {collection: "blog", id: "leaving-earth-for-the-first-time"}]`
 const relatedPosts = await getEntries(blogPost.data.relatedPosts);
 ---
 
 <h1>{blogPost.data.title}</h1>
-<p>作者：{author.data.name}</p>
+<p>Author: {author.data.name}</p>
 
 <!-- ... -->
 
-<h2>你可能感兴趣：</h2>
-{relatedPosts.map(post => (
-  <a href={post.id}>{post.data.title}</a>
-))}
+<h2>You might also like:</h2>
+{relatedPosts.map((post) => <a href={post.id}>{post.data.title}</a>)}
 ```
 
 ## 从内容生成路由
@@ -620,7 +623,7 @@ const { Content } = await render(post);
 <Content />
 ```
 
-这将为 `blog` 集合中的每个条目生成一个页面路由。例如，`src/blog/hello-world.md` 中的条目将具有 `hello-world` 的 `id`，因此其最终 URL 将是 `/posts/hello-world/`。
+这会为 `blog` 集合中的每个条目生成一条页面路由。例如，位于 `src/data/blog/hello-world.md` 的条目，其 `id` 为 `hello-world`，因此最终 URL 为 `/posts/hello-world/`。
 
 :::note
 如果你的自定义 slug 包含 `/` 字符以生成具有多个路径段的 URL，你必须在 `.astro` 文件名中使用 [rest 参数（例如 `[...id]`）](/zh-cn/guides/routing/#剩余参数) 用于这个动态路由页面。
@@ -919,7 +922,7 @@ skills:
 ```json
 {
   "yaml.schemas": {
-    "./.astro/collections/authors.schema.json": ["/src/content/authors/*.yml"]
+    "./.astro/collections/authors.schema.json": ["/src/data/authors/*.yml"]
   }
 }
 ```

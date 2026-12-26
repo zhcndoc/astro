@@ -3,6 +3,7 @@ title: 图像
 description: 了解如何在 Astro 中使用图像。
 i18nReady: true
 ---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
 import Since from '~/components/Since.astro';
 import RecipeLinks from "~/components/RecipeLinks.astro";
 import { Steps } from '@astrojs/starlight/components';
@@ -122,29 +123,29 @@ HTML `<img>` 标签也可用于显示存储在 `public/` 或远程的图像，�
 
 ```mdx title="src/pages/post-1.mdx"
 ---
-title: 我的页面标题
+title: My Page title
 ---
 import { Image } from 'astro:assets';
 import rocket from '../assets/rocket.png';
 
-# 我的 MDX 页面
+# My MDX Page
 
-// 存储在同一文件夹中的本地图像
-![休斯顿在野外](houston.png)
+{/* Local image stored in the same folder */}
+![Houston in the wild](houston.png)
 
-// 存储在 src/assets/ 中的本地图像
-<Image src={rocket} alt="太空中的火箭飞船。" />
-<img src={rocket.src} alt="太空中的火箭飞船。" />
-![太空中的火箭飞船](../assets/rocket.png)
+{/* Local image stored in src/assets/ */}
+<Image src={rocket} alt="A rocketship in space." />
+<img src={rocket.src} alt="A rocketship in space." />
+![A rocketship in space](../assets/rocket.png)
 
-// 存储在 public/images/ 中的图像
-<Image src="/images/stars.png" alt="繁星点点的夜空。" />
-<img src="/images/stars.png" alt="繁星点点的夜空。" />
-![繁星点点的夜空。](/images/stars.png)
+{/* Image stored in public/images/ */}
+<Image src="/images/stars.png" alt="A starry night sky." />
+<img src="/images/stars.png" alt="A starry night sky." />
+![A starry night sky.](/images/stars.png)
 
-// 其他服务器上的远程图像
-<Image src="https://example.com/images/remote-image.png" />
-<img src="https://example.com/images/remote-image.png" />
+{/* Remote image on another server */}
+<Image src="https://example.com/images/remote-image.png" alt="Astro" width="200" height="150" />
+<img src="https://example.com/images/remote-image.png" alt="Astro" width="200" height="150" />
 ![Astro](https://example.com/images/remote-image.png)
 
 ```
@@ -155,7 +156,7 @@ import rocket from '../assets/rocket.png';
 
 <p>
 
-**图像选项：** 框架自己的图像语法（例如 JSX 中的 `<img />`，Svelte 中的 `<img>`）
+**可选方式：** 框架自己的图像语法（例如 JSX 和 Svelte 中的 `<img />`）
 </p>
 
 [必须首先导入本地图像](#使用-html-img-标签显示未处理的图像)才能访问其图像属性，例如 `src`。然后，你可以像在该框架自己的图像语法中通常那样渲染它们：
@@ -188,11 +189,11 @@ Astro 组件（例如 `<Image />`、`<Picture />`、SVG 组件）在 UI 框架�
 ---
 import ReactComponent from './ReactComponent.jsx';
 import { Image } from 'astro:assets';
-import stars from '~/stars/docline.png';
+import stars from '../assets/stars.png';
 ---
 
 <ReactComponent>
-  <Image src={stars} alt="繁星点点的夜空。" />
+  <Image src={stars} alt="A starry night sky." />
 </ReactComponent>
 ```
 
@@ -360,7 +361,7 @@ import myImage from '../assets/my_image.png';
       /_astro/my_image.hash5.webp 1080w,
       /_astro/my_image.hash6.webp 1280w,
       /_astro/my_image.hash7.webp 1600w"
-  alt="我的图像描述"
+  alt="A description of my image."
   sizes="(min-width: 800px) 800px, 100vw"
   loading="lazy"
   decoding="async"
@@ -419,7 +420,7 @@ import Logo from './path/to/svg/file.svg';
 
 你的 SVG 组件，就像 `<Image />` 或任何其他 Astro 组件一样，在 UI 框架组件中不可用，但可以[在 `.astro` 组件中传递给框架组件](#ui-框架组件中的图像)。
 
-#### SVG 组件属性
+#### SVG 组件的 props
 
 你可以传递诸如 `width`、`height`、`fill`、`stroke` 等属性，以及[原生 `<svg>` 元素](https://developer.mozilla.org/zh-CN/docs/Web/SVG/Element/svg)接受的任何其他属性。这些属性将自动应用于底层的 `<svg>` 元素。如果原始 `.svg` 文件中存在某个属性，并且该属性被传递给组件，则传递给组件的值将覆盖原始值。
 
@@ -434,7 +435,7 @@ import Logo from '../assets/logo.svg';
 
 #### `SvgComponent` 类型
 
-<Since v="5.14.0" />
+<p><Since v="5.14.0" /></p>
 
 你也可以使用 `SvgComponent` 类型对 `.svg` 资源强制实施类型安全：
 
@@ -552,8 +553,9 @@ import myDog from '../../images/pets/local-dog.jpg';
 
 例如，以下配置将只允许来自 `astro.build` 的远程图像进行优化：
 
-```ts
-// astro.config.mjs
+```js title="astro.config.mjs"
+import { defineConfig } from "astro/config";
+
 export default defineConfig({
   image: {
     domains: ["astro.build"],
@@ -563,8 +565,9 @@ export default defineConfig({
 
 以下配置将只允许来自 HTTPS 主机的远程图像：
 
-```ts
-// astro.config.mjs
+```js title="astro.config.mjs"
+import { defineConfig } from "astro/config";
+
 export default defineConfig({
   image: {
     remotePatterns: [{ protocol: "https" }],
@@ -589,10 +592,12 @@ coverAlt: "一张山脉后面的日落照片。"
 内容集合 schema 中的 `image` 助手允许你验证并导入图像。
 
 ```ts title="src/content.config.ts"
-import { defineCollection } from "astro:content";
-import { z } from "astro/zod";
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 
 const blogCollection = defineCollection({
+	loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
 	schema: ({ image }) => z.object({
 		title: z.string(),
 		cover: image(),
@@ -630,7 +635,7 @@ const allBlogPosts = await getCollection("blog");
 
 ## 使用 `getImage()` 生成图像
 
-`getImage()` 函数旨在生成要在其他地方使用的图像，而不是直接在 HTML 中使用，例如在 [API 路由](/zh-cn/guides/endpoints/#服务器端点api-路由) 中。当你需要 `<Picture>` 和 `<Image>` 组件当前不支持的选项时，你可以使用 `getImage()` 函数创建你自己的自定义 `<Image />` 组件。
+`getImage()` 函数用于生成并非直接在 HTML 中使用的图像，例如在[端点](/zh-cn/guides/endpoints/)中使用的图像。如果你需要 `<Picture>` 和 `<Image>` 组件目前还不支持的选项，可使用 `getImage()` 函数创建自定义 `<Image />` 组件。
 
 <ReadMore>请参阅 [`getImage()` 参考](/zh-cn/reference/modules/astro-assets/#getimage) 以了解更多信息。</ReadMore>
 
@@ -651,16 +656,49 @@ const allBlogPosts = await getCollection("blog");
 :::note
 当使用像 `pnpm` 这样的[严格包管理器](https://pnpm.io/pnpm-vs-npm#npms-flat-tree)时，即使 Sharp 已经是 Astro 的依赖项，你也可能需要手动安装 Sharp 到你的项目中：
 
-```bash
-pnpm add sharp
-```
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install sharp
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add sharp
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add sharp
+  ```
+  </Fragment>
+</PackageManagerTabs>
 :::
+
+### 配置 `@astrojs/image-napi`
+
+你可以配置由 [`@napi-rs/image`](https://image.napi.rs/) 驱动的图像服务，这是一个用 Rust 编写的图像处理库。它可以替代 Sharp，例如用在无法使用 Sharp 的平台上。
+
+和 Sharp 一样，`@napi-rs/image` 以原生二进制文件的形式运行。因此它无法在不支持原生二进制文件的运行时中处理图像。与 Sharp 相比，这项服务还存在[一些限制](/en/reference/image-services/napi-rs-image/#limitations)。
+
+安装 [`@astrojs/image-napi`](/zh-cn/reference/image-services/napi-rs-image/)，然后将 `napiImageService()` 传给 [`image.service`](/en/reference/configuration-reference/#imageservice) 选项：
+
+```js title="astro.config.mjs" ins={2,5-7}
+import { defineConfig } from 'astro/config';
+import { napiImageService } from '@astrojs/image-napi';
+
+export default defineConfig({
+  image: {
+    service: napiImageService(),
+  },
+});
+```
 
 ### 配置 no-op 透传服务
 
-如果你的 [适配器](https://astro.build/integrations/?search=&categories%5B%5D=adapters) 不支持 Astro 内置的 Sharp 图片优化（如 Deno、Cloudflare），你可以配置一个 no-op 图像服务来使你可以使用 `<Image />` 和 `<Picture />` 组件。注意 Astro 在这些环境中不会执行任何图像转换和处理。不过你依旧可以享受使用 `astro:assets` 的其他好处，比如没有累积布局移位（CLS）、强制执行的 `alt` 属性和一致的创作体验。
+如果你的[适配器](https://astro.build/integrations/?search=&categories%5B%5D=adapters)不支持使用 Sharp 或 `@astrojs/image-napi` 处理图像，可以配置一个不执行任何操作的图像服务，方便你使用 `<Image />` 和 `<Picture />` 组件。注意，Astro 在这些环境中不会执行图像转换和处理。但你依然能享受 `astro:assets` 提供的其他优势，包括避免累积布局偏移（CLS）、强制要求设置 `alt` 属性，以及一致的编写体验。
 
-配置 `passthroughImageService()` 来避免 Sharp 图像处理：
+配置 `passthroughImageService()` 以跳过图像处理：
 
 ```js title="astro.config.mjs" ins={4-6} "passthroughImageService"
 import { defineConfig, passthroughImageService } from 'astro/config';

@@ -95,14 +95,14 @@ Global Flags
   </Fragment>
   <Fragment slot="pnpm">
   ```shell
-  # 获取 `dev` 命令的所有标志的列表
-  pnpm dev --help
+  # get a list of all flags for the `dev` command
+  pnpm run dev --help
   ```
   </Fragment>
   <Fragment slot="yarn">
   ```shell
-  # 获取 `dev` 命令的所有标志的列表
-  yarn dev --help
+  # get a list of all flags for the `dev` command
+  yarn run dev --help
   ```
   </Fragment>
 </PackageManagerTabs>
@@ -157,20 +157,20 @@ Flags
   </Fragment>
   <Fragment slot="pnpm">
   ```shell
-  # 使用 `package.json` 中的 `dev` 脚本，以端口 8080 启动开发服务器
-  pnpm dev --port 8080
+  # run the dev server on port 8080 using the `dev` script in `package.json`
+  pnpm run dev --port 8080
 
-  # 使用 `package.json` 中的 `build` 脚本，构建带有详细日志的网站
-  pnpm build --verbose
+  # build your site with verbose logs using the `build` script in `package.json`
+  pnpm run build --verbose
   ```
   </Fragment>
   <Fragment slot="yarn">
   ```shell
-  # 使用 `package.json` 中的 `dev` 脚本，以端口 8080 启动开发服务器
-  yarn dev --port 8080
+  # run the dev server on port 8080 using the `dev` script in `package.json`
+  yarn run dev --port 8080
 
-  # 使用 `package.json` 中的 `build` 脚本，构建带有详细日志的网站
-  yarn build --verbose
+  # build your site with verbose logs using the `build` script in `package.json`
+  yarn run build --verbose
   ```
   </Fragment>
 </PackageManagerTabs>
@@ -249,7 +249,7 @@ Flags
 
 指定要输出的最低严重性级别。默认为 `hint`。
 
-例如，运行 `astro check --minimumSeverity warning` 将显示错误和警告，但不显示提示。
+例如，运行 `astro check --minimumSeverity warning` 会显示错误和警告，但不显示提示。
 
 #### `--preserveWatchOutput`
 
@@ -335,7 +335,7 @@ astro preferences list
 
 | Preference               | Value |
 | ------------------------ | ----- |
-| devToolbar.enabled       | true  <tr></tr>|
+| devToolbar.enabled       | true  |
 | checkUpdates.enabled     | true  |
 
 你可以通过 `enable`、`disable` 或 `reset` 命令来启用、禁用或重置偏好设置至默认值。
@@ -425,7 +425,9 @@ astro --config config/astro.config.mjs dev
 
 <p><Since v="5.0.0" /></p>
 
-清除 content layer 缓存，强制重新编译。
+清除内容层缓存，强制进行完整重建。
+
+自 Astro v7 起，配合 [`astro dev`](#astro-dev) 或 [`astro preview --background`](#--background) 使用时，此选项还会停止已在运行的服务器并启动新服务器。
 
 ### `--mode <string>`
 
@@ -451,7 +453,7 @@ astro --config config/astro.config.mjs dev
 
 ### `--port <number>`
 
-指定运行开发服务器和预览服务器的端口。默认为 `4321`。
+配置开发服务器和预览服务器运行时使用的 [`server.port`](/en/reference/configuration-reference/#serverport)。传入此标志会覆盖 `astro.config.mjs` 文件中已有的 `server.port` 值。
 
 ### `--host [optional host address]`
 
@@ -492,13 +494,13 @@ astro --config config/astro.config.mjs dev
 
 服务器启动时，Astro 会写入一个锁文件（`.astro/dev.json` 或 `.astro/preview.json`），记录服务器的 URL、端口和 PID。这可以避免为同一个项目启动多个实例。
 
-在 macOS 和 Linux 上检测到 AI 智能体时会自动提供此标志。在 Windows 上不会自动启用后台模式：检测到 AI 智能体时，服务器会保持在前台，以便智能体直接管理进程。在所有平台上，你也可以手动使用此标志：
+在 macOS 和 Linux 上，Astro 检测到 AI 智能体时会自动添加此标志。在 Windows 上，服务器保持在前台运行，智能体可以直接管理该进程。在所有平台上，你也可以手动使用该标志：
 
 ```shell
 astro dev --background
 ```
 
-如果项目已有服务器在运行，该命令会打印现有服务器的信息并退出，而不会启动新服务器。使用 `--force` 标志可以停止现有服务器并启动新服务器。
+如果项目已有一台服务器在运行，该命令会输出这台服务器的信息并退出，不会再启动一台。使用 [`--force` 标志](#--force)可停止现有服务器并启动新服务器。
 
 ```shell
 astro dev --background --force

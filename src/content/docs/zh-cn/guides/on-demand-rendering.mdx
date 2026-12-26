@@ -169,7 +169,7 @@ Astro.cookies.set('counter', String(counter))
 </html>
 ```
 
-更多关于 [`Astro.cookies` 和 `AstroCookie` 类型](/zh-cn/reference/api-reference/#cookies)的细节请参阅 API 参考。
+<ReadMore>有关 [`Astro.cookies` 和 `AstroCookie` 类型](/zh-cn/reference/api-reference/#cookies)的更多详情，请参阅 API 参考。</ReadMore>
 
 ### `Response`
 
@@ -245,13 +245,13 @@ if (!product.isAvailable) {
 
 ### `Request`
 
-`Astro.request` 是标准的 [Request](https://developer.mozilla.org/zh-CN/docs/Web/API/Request) 对象，可用于获取 `url`、`headers`、`method` 甚至请求的 `body`。
+`Astro.request` 是标准的 [`Request`](https://developer.mozilla.org/zh-CN/docs/Web/API/Request) 对象，可用于获取 `url`、`headers`、`method` 甚至请求的 `body`。
 
 在非静态生成的页面中，可以通过该对象获取额外信息。
 
 #### `Astro.request.headers`
 
-请求标头可通过 `Astro.request.headers` 获取，其行为与浏览器的 [`Request.headers`](https://developer.mozilla.org/zh-CN/docs/Web/API/Request/headers) 一致。这是一个 [Headers](https://developer.mozilla.org/zh-CN/docs/Web/API/Headers) 对象，可用来获取 cookie 等标头信息。
+请求标头可通过 `Astro.request.headers` 获取，其行为与浏览器的 [`Request.headers`](https://developer.mozilla.org/zh-CN/docs/Web/API/Request/headers) 一致。这是一个 [`Headers`](https://developer.mozilla.org/zh-CN/docs/Web/API/Headers) 对象，可用来获取 cookie 等标头信息。
 
 ```astro title="src/pages/index.astro" {4}
 ---
@@ -277,7 +277,7 @@ console.log(Astro.request.method) // GET（浏览器访问时）
 ---
 ```
 
-更多关于 [`Astro.request`](/zh-cn/reference/api-reference/#request) 的细节请参阅 API 参考。
+<ReadMore>有关 [`Astro.request`](/zh-cn/reference/api-reference/#request) 的更多详情，请参阅 API 参考。</ReadMore>
 
 ### 服务器端点
 
@@ -285,4 +285,4 @@ console.log(Astro.request.method) // GET（浏览器访问时）
 
 该函数接收[端点上下文](/zh-cn/reference/api-reference/)并返回 [Response](https://developer.mozilla.org/zh-CN/docs/Web/API/Response) 对象。
 
-更多信息请参阅[端点指南](/zh-cn/guides/endpoints/#服务器端点api-路由)。
+<ReadMore>更多信息请参阅我们的[端点指南](/zh-cn/guides/endpoints/#服务器端点api-路由)。</ReadMore>

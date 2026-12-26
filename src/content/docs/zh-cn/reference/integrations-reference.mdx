@@ -193,6 +193,8 @@ export default {
 }
 ```
 
+<span id="addrenderer-option"></span>
+
 #### `addRenderer()` 选项
 
 <p>
@@ -1171,6 +1173,8 @@ export default {
 </p>
 
 允许你通过访问 [`SSRManifest`](#ssrmanifest) 的序列化版本来创建自定义构建。这包含与 `SSRManifest` 相同的信息，其中某些属性已转换为可序列化格式。
+
+在这个钩子中，`rootDir`、`srcDir` 和 `buildServerDir` 等目录字段包含构建时的绝对 URL。当 Astro 将清单序列化到部署的服务器包中时，会把这些路径转换成相对路径。
 
 下面的示例会检查存储在 `manifest` 中的 [`i18n.strategy`](#ssrmanifesti18nstrategy) 配置：
 
@@ -2397,6 +2401,16 @@ generate({ id: 'presentation' }) // 将输出 `/blog/presentation`
 </p>
 
 定义服务器岛屿组件路径到其指定名称的映射。
+
+##### `SSRManifest.serverIslandRoutePrefix`
+
+<p>
+
+**类型：** `string`<br />
+<Since v="7.5.0" />
+</p>
+
+服务端岛屿的客户端请求所用 URL 前缀的字符串值。
 
 #### `SSRManifest.key`
 

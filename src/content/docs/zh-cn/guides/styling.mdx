@@ -59,7 +59,7 @@ Astro `<style>` 标签内的 CSS 规则**默认自动限定范围**。作用域�
 
 ### 全局样式
 
-虽然我们推荐大多数组件使用范围化的样式，但有时你可能有必要使用全局的、非限定范围的 CSS。你可以通过 `<style is:global>` 属性选择不自动限定 CSS 范围。
+虽然大多数组件都推荐使用作用域样式，但有时你可能确实需要编写不受作用域限制的全局 CSS。在 `<style>` 标签上添加 `is:global` 指令即可退出自动 CSS 作用域机制。
 
 ```astro title="src/components/GlobalStyles.astro" "is:global"
 <style is:global>
@@ -88,9 +88,11 @@ Astro `<style>` 标签内的 CSS 规则**默认自动限定范围**。作用域�
 
 应尽可能多的使用作用域样式，而仅在必要时使用全局样式。
 
+<ReadMore>有关 `is:global` 的更多信息，请参阅[指令参考](/en/reference/directives-reference/#isglobal)页面。</ReadMore>
+
 ### 用 `class:list` 组合类名
 
-如果你需要在元素上动态组合类名，你可以在 `.astro` 文件中使用 `class:list` 工具属性。
+如果需要动态组合元素上的类，可以在 `.astro` 文件中使用 `class:list` 指令。
 
 ```astro title="src/components/ClassList.astro" /class:list={.*}/
 ---
@@ -178,6 +180,8 @@ import MyComponent from "../components/MyComponent.astro"
 
 <ReadMore>阅读更多关于使用位于 `public/` 或 `src/` 的 [静态资源](/zh-cn/guides/imports/) 的内容。</ReadMore>
 
+<span id="import-a-local-stylesheet"></span>
+
 ### 导入本地样式表
 
 :::caution[使用 npm 包？]
@@ -195,7 +199,7 @@ import '../styles/utils.css';
 <html><!-- 你的页面在这 --></html>
 ```
 
-任何 JavaScript 文件都支持通过 ESM `import`导入  CSS，包括像 React 和 Preact 这样的 JSX 组件。这有助于为 React 组件编写细化的，具有针对性的样式
+所有 JavaScript 文件（包括 React 和 Preact 等 JSX 组件）都支持通过 ESM `import` 导入 CSS。你可以借此为 React 组件编写细粒度的组件级样式。
 
 ### 从 npm 包中导入样式表
 
@@ -211,7 +215,7 @@ import 'package-name/styles.css';
 
 如果你所用的包**不建议使用文件扩展名**（即 `包名/样式`），那么你就需要先更新 Astro 配置！
 
-假设你从 `package-name` 导入名为 `normalize` 的 CSS 文件（省略文件扩展名）。为了确保我们能正确地预渲染你的页面，需要把`package-name` 添加到 [`vite.ssr.noExternal` 数组](https://cn.vite.dev/config/ssr-options.html#ssr-noexternal)中。
+假设你要从 `package-name` 导入名为 `normalize` 的 CSS 文件（省略了文件扩展名）。为了确保 Astro 能正确预渲染页面，请将 `package-name` 添加到 [`vite.ssr.noExternal` 数组](https://vite.dev/config/ssr-options.html#ssr-noexternal)中：
 
 ```js ins={7}
 // astro.config.mjs
@@ -227,7 +231,7 @@ export default defineConfig({
 ```
 
 :::note
-这是[针对 Vite 的设置](https://cn.vite.dev/config/#ssr-noexternal) 与 [Astro SSR](/zh-cn/guides/on-demand-rendering/) 无关。
+这是一个 [Vite 专用的设置](https://vite.dev/config/ssr-options.html#ssr-noexternal)，与[按需渲染](/zh-cn/guides/on-demand-rendering/)_无关_（也不要求启用它）。
 :::
 
 现在，你可以导入 `package-name/normalize` 了。Astro 将对其进行捆绑和优化，就像任何其他本地样式表一样。
@@ -254,7 +258,7 @@ import 'package-name/normalize';
 </head>
 ```
 
-因为这种方法使用 `public/` 目录，它跳过了 Astro 提供的 CSS 处理、捆绑和压缩。如果你需要这些转换，请使用上面的[导入样式表](#导入本地样式表)方法。
+由于这种方式使用 `public/` 目录，它会跳过 Astro 通常提供的 CSS 处理、打包和优化。如果你需要这些转换，请使用上面的[导入本地样式表](#import-a-local-stylesheet)方法。
 
 ## 级联顺序
 
@@ -273,7 +277,7 @@ Astro 组件有时需要评估多个 CSS 源。例如，你的组件可能会导
 </style>
 <div>
   <h1>
-    这个 header 将会是紫色的！
+    This heading will be purple!
   </h1>
 </div>
 ```
@@ -287,7 +291,7 @@ Astro 组件有时需要评估多个 CSS 源。例如，你的组件可能会导
 </style>
 <div>
   <h1>
-    这个 header 将会是红色的！
+    This heading will be red!
   </h1>
 </div>
 ```
@@ -299,7 +303,7 @@ Astro CSS 规则的评估顺序如下：
 
 ### 作用域样式
 
-在作用域样式中的 [类样式特异性](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Specificity#class_column) 会基于你在 [`scopedStyleStrategy`](/zh-cn/reference/configuration-reference/#scopedstylestrategy) 中选定的值，进行增加或不进行增加。
+作用域样式是否会增加[优先级中的 CLASS 列分值](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity#class_column)，取决于你为 [`scopedStyleStrategy`](/zh-cn/reference/configuration-reference/#scopedstylestrategy) 选择的值。
 
 但是，[作用域样式](#作用域样式) 始终是最后才出现的。也因此，它们将优先于其他具有相同特异性的样式。例如，如果你导入了与作用域样式冲突的样式表，作用域样式的值将被应用：
 
@@ -317,7 +321,7 @@ import "./make-it-purple.css"
 </style>
 <div>
   <h1>
-    这个 header 将会是红色的！
+    This heading will be red!
   </h1>
 </div>
 ```
@@ -338,7 +342,7 @@ import "./make-it-purple.css"
 </style>
 <div>
   <h1 id="intro">
-    这个 header 将会是紫色的！
+    This heading will be purple!
   </h1>
 </div>
 ```
@@ -367,7 +371,7 @@ import "./make-it-purple.css"
 </style>
 <div>
   <h1>
-    这个 header 将会是紫色的！
+    This heading will be purple!
   </h1>
 </div>
 ```
@@ -382,7 +386,7 @@ import "./make-it-purple.css"
   <h1>我导入紫色的 CSS。</h1>
 </div>
 ```
-```astro title="MyComponent.astro"
+```astro title="src/components/MyComponent.astro"
 ---
 import "./make-it-green.css"
 import PurpleComponent from "./PurpleComponent.astro";
@@ -392,7 +396,7 @@ import PurpleComponent from "./PurpleComponent.astro";
 </style>
 <div>
   <h1>
-    这个 header 将会是紫色的！
+    This heading will be purple!
   </h1>
 </div>
 ```
@@ -593,37 +597,79 @@ Astro 支持通过 [Vite][vite-preprocessors] 使用 CSS 预处理器，如 [Sas
 
 ### Sass 和 SCSS
 
+<PackageManagerTabs>
+  <Fragment slot="npm">
  ```shell
  npm install sass
  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add sass
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add sass
+  ```
+  </Fragment>
+</PackageManagerTabs>
 
 在 `.astro` 文件中使用 `<style lang="scss">` 或 `<style lang="sass">`。
 
 ### Stylus
 
+<PackageManagerTabs>
+  <Fragment slot="npm">
 ```shell
 npm install stylus
 ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add stylus
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add stylus
+  ```
+  </Fragment>
+</PackageManagerTabs>
 
 在 `.astro` 文件中使用 `<style lang="styl">` 或 `<style lang="stylus">`。
 
 ### Less
 
+<PackageManagerTabs>
+  <Fragment slot="npm">
 ```shell
 npm install less
 ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add less
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add less
+  ```
+  </Fragment>
+</PackageManagerTabs>
 
 在`.astro` 文件中使用 `<style lang="less">`。
 
 ### LightningCSS
 
-```shell
-npm install lightningcss
-```
+Vite 使用 Lightning CSS 压缩生产构建中的 CSS。要让 Lightning CSS 代替 PostCSS 处理 CSS，请在 `astro.config.mjs` 中设置 [Vite 实验性的 `css.transformer` 选项](https://vite.dev/guide/features.html#lightning-css)。
 
-在 `astro.config.mjs` 中更新你的 `vite` 配置：
+如果需要支持较旧的浏览器，还可以配置 [Vite 的 `build.cssTarget` 选项](https://vite.dev/config/build-options#build-csstarget)。否则，CSS 压缩可能会从生产构建中移除部分浏览器厂商前缀。
 
-```js title="astro.config.mjs" ins={4-8}
+下面的示例启用了 Lightning CSS，并使用 [Vite 的默认目标浏览器](https://vite.dev/config/build-options#build-target)：
+
+```js title="astro.config.mjs" ins={4-11}
 import { defineConfig } from 'astro/config'
 
 export default defineConfig({
@@ -631,9 +677,11 @@ export default defineConfig({
     css: {
       transformer: "lightningcss",
     },
+    build: {
+      cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
+    },
   },
 })
-
 ```
 
 ### 在框架组件中
@@ -648,13 +696,28 @@ export default defineConfig({
 
 Astro 内置了 PostCSS，作为 [Vite](https://cn.vite.dev/guide/features.html#postcss) 的一部分。要为你的项目配置 PostCSS，在项目根部创建 `postcss.config.cjs` 文件。然后你就可以在安装插件后使用 `require()` 导入插件（例如 `npm install autoprefixer`）。
 
-```js title="postcss.config.cjs" ins={3-4}
+```js title="postcss.config.cjs" ins={3}
 module.exports = {
   plugins: [
     require('autoprefixer'),
-    require('cssnano'),
   ],
 };
+```
+
+如果你使用添加浏览器厂商前缀的插件（如 `autoprefixer`），请将 [Vite 的 `build.cssTarget` 选项](https://vite.dev/config/build-options#build-csstarget)设为你支持的浏览器。否则，CSS 压缩可能会从生产构建中移除这些前缀。
+
+下面的示例使用 [Vite 的默认目标浏览器](https://vite.dev/config/build-options#build-target)：
+
+```js title="astro.config.mjs" ins={4-8}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  vite: {
+    build: {
+      cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
+    },
+  },
+});
 ```
 
 ---
@@ -687,7 +750,7 @@ Astro 中的 Svelte 也完全按照预期工作。[Svelte Styling Docs][svelte-s
 
 你可以通过向包装页面内容的布局中添加 [导入的样式表](#外部样式) 来将全局样式应用于 Markdown 内容。你还可以在布局组件中使用 [`<style is:global>` 标签](#全局样式) 来为你的 Markdown 格式设置样式。请注意，添加的任何样式都会受到 [Astro 的级联顺序](#级联顺序)的影响，因此你应该仔细检查渲染后的页面，确保你的样式能够按照预期生效。
 
-你也可以添加包括 [Tailwind](/zh-cn/recipes/tailwind-rendered-markdown/) 在内的 CSS 集成。如果你使用 Tailwind，[typography 插件](https://tailwindcss.com/docs/typography-plugin) 可以用于样式化 Markdown。
+你也可以添加包括 [Tailwind](/zh-cn/recipes/tailwind-rendered-markdown/) 在内的 CSS 集成。如果你使用 Tailwind，[typography 插件](https://github.com/tailwindlabs/tailwindcss-typography) 可以用于样式化 Markdown。
 
 ## 生产
 
@@ -754,7 +817,7 @@ import rawStylesCSS from '../styles/main.css?raw';
 对于大多数用户来说，不建议这样做。相反，将 CSS 文件放在 `public/` 内，你可以获得一致的链接。
 
 :::caution
-用 `?url` 导入较小的 CSS 文件，可能会在最终构建时将 CSS 文件的 base64 编码内容作为数据链接返回值。你可以编写代码以支持经编码的数据链接（`data:text/css;base64,...`），或者将 [`vite.build.assetsInlineLimit`](https://cn.vite.dev/config/#build-assetsinlinelimit) 配置选项设为 `0` 以禁用这一功能。
+使用 `?url` 导入较小的 CSS 文件时，最终构建可能会以数据 URL 的形式返回经过 base64 编码的 CSS 文件内容。你可以编写支持已编码数据 URL（`data:text/css;base64,...`）的代码，或将 [`vite.build.assetsInlineLimit`](https://vite.dev/config/build-options#build-assetsinlinelimit) 配置选项设为 `0` 以禁用此功能。
 :::
 
 ```astro title="src/components/RawStylesUrl.astro" "?url"
@@ -772,7 +835,7 @@ import stylesUrl from '../styles/main.css?url';
 [less]: https://lesscss.org/
 [sass]: https://sass-lang.com/
 [stylus]: https://stylus-lang.com/
-[svelte-style]: https://svelte.dev/docs#component-format-style
+[svelte-style]: https://svelte.dev/docs/svelte/scoped-styles
 [tailwind]: https://tailwindcss.com/docs/installation/framework-guides/astro
 [vite-preprocessors]: https://cn.vite.dev/guide/features.html#css-pre-processors
 [vue-css-modules]: https://vue-loader.vuejs.org/guide/css-modules.html
