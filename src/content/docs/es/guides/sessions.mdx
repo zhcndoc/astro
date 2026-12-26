@@ -28,7 +28,7 @@ const cart = await Astro.session?.get('cart');
 
 ## Configurar sesiones
 
-Las sesiones requieren un controlador de almacenamiento para guardar los datos de la sesión. Los adaptadores de [Node](/es/guides/integrations-guide/node/#sessions), [Cloudflare](/es/guides/integrations-guide/cloudflare/#sessions) y [Netlify](/es/guides/integrations-guide/netlify/#sessions) configuran automáticamente un controlador predeterminado para ti, pero otros adaptadores actualmente requieren que [especifiques un controlador manualmente](/es/reference/configuration-reference/#sessiondriver). 
+Las sesiones requieren un controlador de almacenamiento para guardar los datos de la sesión. Los adaptadores de [Node](/es/guides/integrations-guide/node/#sessions), [Cloudflare](/es/guides/integrations-guide/cloudflare/#sesiones) y [Netlify](/es/guides/integrations-guide/netlify/#sessions) configuran automáticamente un controlador predeterminado para ti, pero otros adaptadores actualmente requieren que [especifiques un controlador manualmente](/es/reference/configuration-reference/#sessiondriver). 
 
 ```js title="astro.config.mjs" ins={7-9} ins=" sessionDrivers "
 import { defineConfig, sessionDrivers } from 'astro/config'
@@ -54,7 +54,7 @@ Por defecto, los controladores de sesiones se configuran en el momento de la com
 
 Cuando necesites una configuración diferente (por ejemplo, para conectarte a un servicio externo), defínela en un archivo separado. Luego, usa ese archivo como el [punto de entrada del controlador](/es/reference/session-driver-reference/#entrypoint).
 
-El siguiente ejemplo aprovecha la [compatibilidad con Unstorage](/es/reference/session-driver-reference/#unstorage-compatibility) para configurar el controlador de Redis en su propio punto de entrada:
+El siguiente ejemplo aprovecha la [compatibilidad con Unstorage](/es/reference/session-driver-reference/#compatibilidad-con-unstorage) para configurar el controlador de Redis en su propio punto de entrada:
 
 <Steps>
 1. Instala los paquetes [`unstorage`](https://www.npmjs.com/package/unstorage) y [`ioredis`](https://www.npmjs.com/package/ioredis):
@@ -148,7 +148,7 @@ export default defineConfig({
 });
 ```
 
-Los adaptadores que normalmente proporcionan un controlador de sesiones predeterminado (por ejemplo, [Node](/es/guides/integrations-guide/node/#sessions), [Cloudflare](/es/guides/integrations-guide/cloudflare/#sessions) y [Netlify](/es/guides/integrations-guide/netlify/#sessions)) no configurarán ninguno. Esto puede ser útil para runtimes serverless y edge, donde un bundle más pequeño reduce el tiempo de arranque en frío.
+Los adaptadores que normalmente proporcionan un controlador de sesiones predeterminado (por ejemplo, [Node](/es/guides/integrations-guide/node/#sessions), [Cloudflare](/es/guides/integrations-guide/cloudflare/#sesiones) y [Netlify](/es/guides/integrations-guide/netlify/#sessions)) no configurarán ninguno. Esto puede ser útil para runtimes serverless y edge, donde un bundle más pequeño reduce el tiempo de arranque en frío.
 
 ## Interactuar con los datos de la sesión
 
